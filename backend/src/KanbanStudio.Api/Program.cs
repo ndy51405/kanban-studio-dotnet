@@ -32,10 +32,15 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<KanbanDbContext>();
-    await DbInitializer.InitializeAsync(db);
+    var initialPassword = DbInitializer.ResolveInitialPassword(app.Configuration, app.Environment);
+    await DbInitializer.InitializeAsync(db, initialPassword);
 }
 
-app.UseCors();
+// Frontend and API share one origin in production; CORS is only for the Vite dev server
+if (app.Environment.IsDevelopment())
+{
+    app.UseCors();
+}
 
 app.MapControllers();
 
