@@ -1,4 +1,5 @@
 using KanbanStudio.Api.Data;
+using KanbanStudio.Api.Data.Repositories;
 using KanbanStudio.Api.Models;
 using Microsoft.AspNetCore.Mvc;
 
@@ -8,17 +9,23 @@ namespace KanbanStudio.Api.Controllers;
 [Route("api/auth")]
 public class AuthController : ControllerBase
 {
-    private readonly DatabaseService _db;
+    private readonly IUserRepository _users;
 
-    public AuthController(DatabaseService db)
+    public AuthController(IUserRepository users)
     {
-        _db = db;
+        _users = users;
     }
 
     [HttpPost("login")]
-    public IActionResult Login([FromBody] LoginRequest payload)
+    public async Task<IActionResult> Login([FromBody] LoginRequest payload, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(payload.Username) || !_db.AuthenticateUser(payload.Username, payload.Password))
+        if (string.IsNullOrWhiteSpace(payload.Username))
+        {
+            return StatusCode(401, new { detail = "Invalid username or password" });
+        }
+
+        var user = await _users.GetByUsernameAsync(payload.Username, ct);
+        if (user == null || !PasswordHasher.Verify(payload.Password, user.PasswordHash))
         {
             return StatusCode(401, new { detail = "Invalid username or password" });
         }
@@ -26,4 +33,3 @@ public class AuthController : ControllerBase
         return Ok(new LoginResponse { Username = payload.Username, Status = "ok" });
     }
 }
-

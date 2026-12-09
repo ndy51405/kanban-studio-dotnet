@@ -1,4 +1,5 @@
 using KanbanStudio.Api.Data;
+using KanbanStudio.Api.Data.Repositories;
 using KanbanStudio.Api.Models;
 using KanbanStudio.Api.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -9,19 +10,19 @@ namespace KanbanStudio.Api.Controllers;
 [Route("api/[controller]")]
 public class ChatController : ControllerBase
 {
-    private readonly DatabaseService _db;
+    private readonly IBoardRepository _boards;
     private readonly IAIChatService _chatService;
 
-    public ChatController(DatabaseService db, IAIChatService chatService)
+    public ChatController(IBoardRepository boards, IAIChatService chatService)
     {
-        _db = db;
+        _boards = boards;
         _chatService = chatService;
     }
 
     [HttpPost]
     public async Task<IActionResult> Chat([FromBody] AIChatRequest payload, CancellationToken ct)
     {
-        var board = _db.GetBoardData("user");
+        var board = await _boards.GetByUsernameAsync(DbInitializer.DefaultUsername, ct);
         if (board == null)
         {
             return NotFound(new { detail = "Board not found" });
@@ -32,7 +33,7 @@ public class ChatController : ControllerBase
             var response = await _chatService.ChatAsync(payload.Message, payload.History, board, ct);
             if (response.Board != null)
             {
-                _db.UpdateBoardData("user", response.Board);
+                await _boards.UpdateAsync(DbInitializer.DefaultUsername, response.Board, ct);
             }
             return Ok(response);
         }
@@ -42,4 +43,3 @@ public class ChatController : ControllerBase
         }
     }
 }
-

@@ -7,7 +7,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services
 builder.Services.AddHttpClient<IAIChatService, GeminiChatService>();
-builder.Services.AddSingleton<DatabaseService>();
+builder.Services.AddKanbanDatabase(builder.Configuration);
 
 builder.Services.AddControllers();
 builder.Services.Configure<ApiBehaviorOptions>(options =>
@@ -28,9 +28,12 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Initialize database
-var db = app.Services.GetRequiredService<DatabaseService>();
-db.InitDb();
+// Create schema (no migrations yet) and seed defaults
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<KanbanDbContext>();
+    await DbInitializer.InitializeAsync(db);
+}
 
 app.UseCors();
 

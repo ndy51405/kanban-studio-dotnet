@@ -1,7 +1,7 @@
-using KanbanStudio.Api.Data;
 using KanbanStudio.Api.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace KanbanStudio.Tests;
@@ -20,18 +20,13 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        // Force the SQLite provider with a per-factory temp file, even if a Postgres
+        // connection string is present in the environment.
+        builder.UseSetting("ConnectionStrings:Default", "");
+        builder.UseSetting("DATABASE_PATH", _dbPath);
+
         builder.ConfigureServices(services =>
         {
-            var dbDescriptor = services.SingleOrDefault(d => d.ServiceType == typeof(DatabaseService));
-            if (dbDescriptor != null)
-            {
-                services.Remove(dbDescriptor);
-            }
-
-            var dbService = new DatabaseService(_dbPath);
-            dbService.InitDb();
-            services.AddSingleton(dbService);
-
             if (MockChatService != null)
             {
                 var chatDescriptor = services.SingleOrDefault(d => d.ServiceType == typeof(IAIChatService));
@@ -49,6 +44,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
         base.Dispose(disposing);
         try
         {
+            SqliteConnection.ClearAllPools();
             if (File.Exists(_dbPath))
             {
                 File.Delete(_dbPath);
