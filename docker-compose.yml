@@ -32,6 +32,8 @@ services:
       - ConnectionStrings__Default=Host=db;Database=kanban;Username=kanban;Password=kanban_dev
       - STATIC_DIR=/app/frontend/dist
       - INITIAL_ADMIN_PASSWORD=${INITIAL_ADMIN_PASSWORD:-password}
+      # Required outside Development. The fallback is for local use only; set JWT_SIGNING_KEY in .env to override.
+      - Jwt__SigningKey=${JWT_SIGNING_KEY:-local-docker-compose-signing-key-not-for-production}
     depends_on:
       db:
         condition: service_healthy
