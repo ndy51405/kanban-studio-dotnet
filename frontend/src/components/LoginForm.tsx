@@ -1,15 +1,30 @@
 import { useState } from "react";
-import { loginUser, type Session } from "@/lib/api";
+import { loginUser, registerUser, type Session } from "@/lib/api";
 
 interface LoginFormProps {
   onLogin: (session: Session) => void;
 }
 
+type Mode = "signin" | "register";
+
+const MIN_PASSWORD_LENGTH = 8;
+
+const inputClass =
+  "w-full rounded-2xl border border-[var(--stroke)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--navy-dark)] transition focus:border-[var(--primary-blue)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-blue)]/20";
+
 export const LoginForm = ({ onLogin }: LoginFormProps) => {
+  const [mode, setMode] = useState<Mode>("signin");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const isRegister = mode === "register";
+
+  const switchMode = () => {
+    setMode(isRegister ? "signin" : "register");
+    setError(null);
+  };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -17,13 +32,12 @@ export const LoginForm = ({ onLogin }: LoginFormProps) => {
     setError(null);
 
     try {
-      const response = await loginUser({
-        username: username.trim(),
-        password,
-      });
-      onLogin(response);
+      const payload = { username: username.trim(), password };
+      const session = isRegister ? await registerUser(payload) : await loginUser(payload);
+      onLogin(session);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Invalid username or password");
+      const fallback = isRegister ? "Could not create the account" : "Invalid username or password";
+      setError(err instanceof Error ? err.message : fallback);
     } finally {
       setLoading(false);
     }
@@ -43,10 +57,12 @@ export const LoginForm = ({ onLogin }: LoginFormProps) => {
         </div>
 
         <h1 className="mt-3 font-display text-3xl font-semibold text-[var(--navy-dark)]">
-          Sign In
+          {isRegister ? "Create Account" : "Sign In"}
         </h1>
         <p className="mt-2 text-sm text-[var(--gray-text)]">
-          Enter your credentials to access your project board.
+          {isRegister
+            ? "Get your own workspace with a fresh sample board."
+            : "Enter your credentials to access your project board."}
         </p>
 
         {error ? (
@@ -74,10 +90,12 @@ export const LoginForm = ({ onLogin }: LoginFormProps) => {
               autoComplete="username"
               spellCheck={false}
               autoCapitalize="none"
+              minLength={isRegister ? 3 : undefined}
+              maxLength={isRegister ? 32 : undefined}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="user"
-              className="w-full rounded-2xl border border-[var(--stroke)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--navy-dark)] transition focus:border-[var(--primary-blue)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-blue)]/20"
+              placeholder={isRegister ? "3-32 letters, digits, . _ -" : "user"}
+              className={inputClass}
             />
           </div>
 
@@ -93,41 +111,62 @@ export const LoginForm = ({ onLogin }: LoginFormProps) => {
               name="password"
               type="password"
               required
-              autoComplete="current-password"
+              autoComplete={isRegister ? "new-password" : "current-password"}
+              minLength={isRegister ? MIN_PASSWORD_LENGTH : undefined}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full rounded-2xl border border-[var(--stroke)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--navy-dark)] transition focus:border-[var(--primary-blue)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-blue)]/20"
+              placeholder={isRegister ? `At least ${MIN_PASSWORD_LENGTH} characters` : "••••••••"}
+              className={inputClass}
             />
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setUsername("user");
-              setPassword("password");
-              setError(null);
-            }}
-            className="mt-2 flex w-full items-center justify-between rounded-2xl border border-[var(--stroke)] bg-[var(--surface)] px-4 py-3 text-left text-xs text-[var(--gray-text)] transition hover:border-[var(--primary-blue)] hover:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary-blue)]/20"
-          >
-            <span>
-              <span className="font-semibold text-[var(--primary-blue)]">Demo login:</span>{" "}
-              username <code className="font-mono text-[var(--navy-dark)]">user</code> / password{" "}
-              <code className="font-mono text-[var(--navy-dark)]">password</code>
-            </span>
-            <span className="rounded-lg border border-[var(--stroke)] bg-[var(--surface)] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--primary-blue)]">
-              Fill
-            </span>
-          </button>
+          {/* The seeded user/password account only exists in local development. */}
+          {import.meta.env.DEV && !isRegister ? (
+            <button
+              type="button"
+              onClick={() => {
+                setUsername("user");
+                setPassword("password");
+                setError(null);
+              }}
+              className="mt-2 flex w-full items-center justify-between rounded-2xl border border-[var(--stroke)] bg-[var(--surface)] px-4 py-3 text-left text-xs text-[var(--gray-text)] transition hover:border-[var(--primary-blue)] hover:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary-blue)]/20"
+            >
+              <span>
+                <span className="font-semibold text-[var(--primary-blue)]">Demo login:</span>{" "}
+                username <code className="font-mono text-[var(--navy-dark)]">user</code> / password{" "}
+                <code className="font-mono text-[var(--navy-dark)]">password</code>
+              </span>
+              <span className="rounded-lg border border-[var(--stroke)] bg-[var(--surface)] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--primary-blue)]">
+                Fill
+              </span>
+            </button>
+          ) : null}
 
           <button
             type="submit"
             disabled={loading}
             className="mt-2 w-full rounded-2xl bg-[var(--secondary-purple)] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-[var(--secondary-purple)]/40 disabled:opacity-50"
           >
-            {loading ? "Signing in..." : "Sign In"}
+            {isRegister
+              ? loading
+                ? "Creating account..."
+                : "Create Account"
+              : loading
+                ? "Signing in..."
+                : "Sign In"}
           </button>
         </form>
+
+        <p className="mt-6 text-center text-xs text-[var(--gray-text)]">
+          {isRegister ? "Already have an account?" : "New here?"}{" "}
+          <button
+            type="button"
+            onClick={switchMode}
+            className="font-semibold text-[var(--primary-blue)] hover:underline focus:outline-none focus:ring-2 focus:ring-[var(--primary-blue)]/20"
+          >
+            {isRegister ? "Sign in" : "Create an account"}
+          </button>
+        </p>
       </div>
     </div>
   );

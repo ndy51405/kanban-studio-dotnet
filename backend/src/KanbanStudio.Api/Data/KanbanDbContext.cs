@@ -57,6 +57,13 @@ public class KanbanDbContext : DbContext
 
         foreach (var entry in ChangeTracker.Entries<ITenantOwned>())
         {
+            // Rows of a tenant created in this same save (registration) belong to that new tenant.
+            if (entry.State is EntityState.Added
+                && entry.References.Any(r => r.TargetEntry is { Entity: Tenant, State: EntityState.Added }))
+            {
+                continue;
+            }
+
             if (entry.State is EntityState.Added && entry.Entity.TenantId == 0)
             {
                 entry.Entity.TenantId = tenantId;

@@ -77,6 +77,20 @@ export async function loginUser(payload: LoginPayload): Promise<Session> {
   return res.json();
 }
 
+export async function registerUser(payload: LoginPayload): Promise<Session> {
+  const res = await fetch("/api/auth/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    throw await errorFrom(res, "Could not create the account");
+  }
+
+  return res.json();
+}
+
 export async function fetchKanbanBoard(): Promise<BoardData> {
   const res = await authFetch("/api/kanban");
   if (!res.ok) {
