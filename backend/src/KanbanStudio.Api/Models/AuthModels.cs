@@ -16,6 +16,19 @@ public class LoginResponse
     [JsonPropertyName("username")]
     public string Username { get; set; } = string.Empty;
 
-    [JsonPropertyName("status")]
-    public string Status { get; set; } = "ok";
+    /// <summary>JWT to send as <c>Authorization: Bearer &lt;token&gt;</c>.</summary>
+    [JsonPropertyName("token")]
+    public string Token { get; set; } = string.Empty;
+
+    [JsonPropertyName("expiresAt")]
+    public DateTimeOffset ExpiresAt { get; set; }
+}
+
+public class RegisterRequest
+{
+    [JsonPropertyName("username")]
+    public string Username { get; set; } = string.Empty;
+
+    [JsonPropertyName("password")]
+    public string Password { get; set; } = string.Empty;
 }

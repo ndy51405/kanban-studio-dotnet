@@ -33,7 +33,7 @@ describe("KanbanBoard", () => {
   it("renders five columns after loading board data", async () => {
     render(<KanbanBoard />);
     expect(await screen.findAllByTestId(/column-/i)).toHaveLength(5);
-    expect(global.fetch).toHaveBeenCalledWith("/api/kanban");
+    expect(global.fetch).toHaveBeenCalledWith("/api/kanban", expect.anything());
   });
 
   it("renames a column and persists changes to API", async () => {
@@ -145,5 +145,51 @@ describe("KanbanBoard", () => {
     const logoutButton = screen.getByRole("button", { name: /log out/i });
     await userEvent.click(logoutButton);
     expect(handleLogout).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("KanbanBoard reset", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const emptyBoard = {
+    ...initialData,
+    cards: {},
+    columns: initialData.columns.map((c) => ({ ...c, cardIds: [] })),
+  };
+
+  const mockApi = () =>
+    vi.spyOn(global, "fetch").mockImplementation(async (url) => {
+      const urlStr = typeof url === "string" ? url : url.toString();
+      const body = urlStr.endsWith("/api/kanban/reset") ? initialData : emptyBoard;
+      return { ok: true, status: 200, json: async () => body } as Response;
+    });
+
+  it("restores the sample board after confirmation", async () => {
+    mockApi();
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(<KanbanBoard />);
+    await screen.findAllByTestId(/column-/i);
+    expect(screen.queryByText("Align roadmap themes")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: /reset to sample/i }));
+
+    expect(await screen.findByText("Align roadmap themes")).toBeInTheDocument();
+    expect(global.fetch).toHaveBeenCalledWith(
+      "/api/kanban/reset",
+      expect.objectContaining({ method: "POST" })
+    );
+  });
+
+  it("does nothing when the confirmation is cancelled", async () => {
+    mockApi();
+    vi.spyOn(window, "confirm").mockReturnValue(false);
+    render(<KanbanBoard />);
+    await screen.findAllByTestId(/column-/i);
+
+    await userEvent.click(screen.getByRole("button", { name: /reset to sample/i }));
+
+    expect(global.fetch).not.toHaveBeenCalledWith("/api/kanban/reset", expect.anything());
   });
 });

@@ -1,27 +1,34 @@
-using KanbanStudio.Api.Data;
+using KanbanStudio.Api.Data.Repositories;
 using KanbanStudio.Api.Models;
 using KanbanStudio.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using KanbanStudio.Api.Auth;
 
 namespace KanbanStudio.Api.Controllers;
 
 [ApiController]
+[Authorize]
+[EnableRateLimiting(RateLimits.Chat)]
 [Route("api/[controller]")]
 public class ChatController : ControllerBase
 {
-    private readonly DatabaseService _db;
+    private readonly IBoardRepository _boards;
     private readonly IAIChatService _chatService;
+    private readonly ILogger<ChatController> _logger;
 
-    public ChatController(DatabaseService db, IAIChatService chatService)
+    public ChatController(IBoardRepository boards, IAIChatService chatService, ILogger<ChatController> logger)
     {
-        _db = db;
+        _boards = boards;
         _chatService = chatService;
+        _logger = logger;
     }
 
     [HttpPost]
     public async Task<IActionResult> Chat([FromBody] AIChatRequest payload, CancellationToken ct)
     {
-        var board = _db.GetBoardData("user");
+        var board = await _boards.GetAsync(ct);
         if (board == null)
         {
             return NotFound(new { detail = "Board not found" });
@@ -32,14 +39,15 @@ public class ChatController : ControllerBase
             var response = await _chatService.ChatAsync(payload.Message, payload.History, board, ct);
             if (response.Board != null)
             {
-                _db.UpdateBoardData("user", response.Board);
+                await _boards.UpdateAsync(response.Board, ct);
             }
             return Ok(response);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            return StatusCode(500, new { detail = $"AI service error: {ex.Message}" });
+            // Details (upstream status, response bodies) go to the log, not to the client.
+            _logger.LogError(ex, "AI chat request failed");
+            return StatusCode(500, new { detail = "The AI assistant is unavailable right now. Please try again later." });
         }
     }
 }
-

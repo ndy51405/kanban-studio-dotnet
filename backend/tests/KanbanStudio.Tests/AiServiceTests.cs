@@ -140,7 +140,7 @@ public class AiServiceTests
             Environment.SetEnvironmentVariable("GEMINI_API_KEY", null);
             Environment.SetEnvironmentVariable("GEMINI_MODEL", null);
 
-            var board = DatabaseService.GetInitialBoardData();
+            var board = BoardSeed.Create();
             var result = await service.ChatAsync("Hello Gemini", new List<ChatMessage>(), board);
 
             Assert.Equal("Mocked AI Response", result.Reply);

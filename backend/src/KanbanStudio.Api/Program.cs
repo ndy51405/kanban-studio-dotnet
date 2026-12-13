@@ -1,5 +1,8 @@
+using KanbanStudio.Api.Auth;
 using KanbanStudio.Api.Data;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using KanbanStudio.Api.Services;
+using KanbanStudio.Api.Tenancy;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.FileProviders;
 
@@ -7,7 +10,26 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services
 builder.Services.AddHttpClient<IAIChatService, GeminiChatService>();
-builder.Services.AddSingleton<DatabaseService>();
+builder.Services.AddKanbanDatabase(builder.Configuration);
+
+// Multi-tenancy: each request's tenant comes from its JWT; KanbanDbContext filters every query by it.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ITenantContext, HttpTenantContext>();
+
+// JWT bearer authentication: /api/auth issues tokens, [Authorize] endpoints require one.
+var jwtSettings = JwtSettings.FromConfiguration(builder.Configuration, builder.Environment);
+builder.Services.AddSingleton(jwtSettings);
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<JwtTokenService>();
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = jwtSettings.ValidationParameters();
+    });
+builder.Services.AddAuthorization();
+builder.Services.AddKanbanRateLimits(builder.Configuration);
 
 builder.Services.AddControllers();
 builder.Services.Configure<ApiBehaviorOptions>(options =>
@@ -28,11 +50,25 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Initialize database
-var db = app.Services.GetRequiredService<DatabaseService>();
-db.InitDb();
+app.UseForwardedHeaders();
 
-app.UseCors();
+// Create schema (no migrations yet) and seed defaults
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<KanbanDbContext>();
+    var initialPassword = DbInitializer.ResolveInitialPassword(app.Configuration, app.Environment);
+    await DbInitializer.InitializeAsync(db, initialPassword);
+}
+
+// Frontend and API share one origin in production; CORS is only for the Vite dev server
+if (app.Environment.IsDevelopment())
+{
+    app.UseCors();
+}
+
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers();
 
