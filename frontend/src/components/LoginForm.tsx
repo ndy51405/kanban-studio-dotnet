@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { loginUser } from "@/lib/api";
+import { loginUser, type Session } from "@/lib/api";
 
 interface LoginFormProps {
-  onLogin: (username: string) => void;
+  onLogin: (session: Session) => void;
 }
 
 export const LoginForm = ({ onLogin }: LoginFormProps) => {
@@ -21,7 +21,7 @@ export const LoginForm = ({ onLogin }: LoginFormProps) => {
         username: username.trim(),
         password,
       });
-      onLogin(response.username);
+      onLogin(response);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Invalid username or password");
     } finally {

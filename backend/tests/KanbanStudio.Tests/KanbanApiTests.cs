@@ -30,7 +30,7 @@ public class KanbanApiTests
     public async Task GetKanban_ReturnsSeededColumnsAndCards()
     {
         using var factory = new CustomWebApplicationFactory();
-        var client = factory.CreateClient();
+        var client = await factory.CreateAuthenticatedClientAsync();
 
         var response = await client.GetAsync("/api/kanban");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -51,7 +51,7 @@ public class KanbanApiTests
     public async Task PutKanban_PersistsMutations()
     {
         using var factory = new CustomWebApplicationFactory();
-        var client = factory.CreateClient();
+        var client = await factory.CreateAuthenticatedClientAsync();
 
         var initialResponse = await client.GetAsync("/api/kanban");
         var board = await initialResponse.Content.ReadFromJsonAsync<BoardData>();
@@ -102,7 +102,7 @@ public class KanbanApiTests
     public async Task PutKanban_InvalidPayload_RejectedWith422()
     {
         using var factory = new CustomWebApplicationFactory();
-        var client = factory.CreateClient();
+        var client = await factory.CreateAuthenticatedClientAsync();
 
         // Missing cards object
         var invalidBoard = new { columns = Array.Empty<object>() };

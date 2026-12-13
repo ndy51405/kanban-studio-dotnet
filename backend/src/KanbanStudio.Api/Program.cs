@@ -1,4 +1,6 @@
+using KanbanStudio.Api.Auth;
 using KanbanStudio.Api.Data;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using KanbanStudio.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.FileProviders;
@@ -8,6 +10,20 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services
 builder.Services.AddHttpClient<IAIChatService, GeminiChatService>();
 builder.Services.AddKanbanDatabase(builder.Configuration);
+
+// JWT bearer authentication: /api/auth issues tokens, [Authorize] endpoints require one.
+var jwtSettings = JwtSettings.FromConfiguration(builder.Configuration, builder.Environment);
+builder.Services.AddSingleton(jwtSettings);
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<JwtTokenService>();
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = jwtSettings.ValidationParameters();
+    });
+builder.Services.AddAuthorization();
 
 builder.Services.AddControllers();
 builder.Services.Configure<ApiBehaviorOptions>(options =>
@@ -41,6 +57,9 @@ if (app.Environment.IsDevelopment())
 {
     app.UseCors();
 }
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllers();
 

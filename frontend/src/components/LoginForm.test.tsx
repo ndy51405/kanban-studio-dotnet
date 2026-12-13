@@ -36,10 +36,11 @@ describe("LoginForm", () => {
     expect(handleLogin).not.toHaveBeenCalled();
   });
 
-  it("calls onLogin with username when login API succeeds", async () => {
+  it("calls onLogin with the session when login API succeeds", async () => {
+    const session = { username: "user", token: "jwt", expiresAt: "2099-01-01T00:00:00Z" };
     vi.spyOn(global, "fetch").mockResolvedValueOnce({
       ok: true,
-      json: async () => ({ username: "user", status: "ok" }),
+      json: async () => session,
     } as Response);
 
     const handleLogin = vi.fn();
@@ -50,7 +51,7 @@ describe("LoginForm", () => {
     await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(handleLogin).toHaveBeenCalledWith("user");
+    expect(handleLogin).toHaveBeenCalledWith(session);
   });
 
   it("populates inputs when clicking the Demo login button", async () => {

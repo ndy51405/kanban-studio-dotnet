@@ -1,8 +1,11 @@
 import { vi } from "vitest";
 import {
   fetchKanbanBoard,
+  loadSession,
   loginUser,
+  saveSession,
   sendChatMessage,
+  UNAUTHORIZED_EVENT,
   updateKanbanBoard,
 } from "./api";
 import { initialData } from "./kanban";
@@ -13,14 +16,15 @@ describe("api client", () => {
   });
 
   describe("loginUser", () => {
-    it("returns response on successful login", async () => {
+    it("returns the session on successful login", async () => {
+      const session = { username: "user", token: "jwt", expiresAt: "2099-01-01T00:00:00Z" };
       vi.spyOn(global, "fetch").mockResolvedValueOnce({
         ok: true,
-        json: async () => ({ username: "user", status: "ok" }),
+        json: async () => session,
       } as Response);
 
       const res = await loginUser({ username: "user", password: "password" });
-      expect(res).toEqual({ username: "user", status: "ok" });
+      expect(res).toEqual(session);
       expect(global.fetch).toHaveBeenCalledWith(
         "/api/auth/login",
         expect.objectContaining({
@@ -51,7 +55,7 @@ describe("api client", () => {
 
       const data = await fetchKanbanBoard();
       expect(data).toEqual(initialData);
-      expect(global.fetch).toHaveBeenCalledWith("/api/kanban");
+      expect(global.fetch).toHaveBeenCalledWith("/api/kanban", expect.anything());
     });
 
     it("throws error when fetching fails", async () => {
@@ -131,3 +135,44 @@ describe("api client", () => {
   });
 });
 
+
+describe("authenticated requests", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("sends the stored token as a Bearer header", async () => {
+    saveSession({ username: "user", token: "abc", expiresAt: "2099-01-01T00:00:00Z" });
+    vi.spyOn(global, "fetch").mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => initialData,
+    } as Response);
+
+    await fetchKanbanBoard();
+
+    const init = vi.mocked(global.fetch).mock.calls[0][1];
+    expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer abc");
+  });
+
+  it("clears the session and signals sign-out on 401", async () => {
+    saveSession({ username: "user", token: "abc", expiresAt: "2099-01-01T00:00:00Z" });
+    vi.spyOn(global, "fetch").mockResolvedValueOnce({
+      ok: false,
+      status: 401,
+      json: async () => ({}),
+    } as Response);
+    const listener = vi.fn();
+    window.addEventListener(UNAUTHORIZED_EVENT, listener);
+
+    await expect(fetchKanbanBoard()).rejects.toThrow(/session has expired/i);
+
+    expect(loadSession()).toBeNull();
+    expect(listener).toHaveBeenCalledTimes(1);
+    window.removeEventListener(UNAUTHORIZED_EVENT, listener);
+  });
+});

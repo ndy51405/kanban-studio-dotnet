@@ -1,32 +1,37 @@
 import { useEffect, useState } from "react";
 import { KanbanBoard } from "@/components/KanbanBoard";
 import { LoginForm } from "@/components/LoginForm";
-
-export const AUTH_STORAGE_KEY = "kanban_user";
+import {
+  clearSession,
+  loadSession,
+  saveSession,
+  UNAUTHORIZED_EVENT,
+  type Session,
+} from "@/lib/api";
 
 export default function App() {
-  const [user, setUser] = useState<string | null>(null);
+  const [session, setSession] = useState<Session | null>(() => loadSession());
 
+  // Any API call answered with 401 (expired or invalid token) sends the user back to sign-in.
   useEffect(() => {
-    const stored = window.localStorage.getItem(AUTH_STORAGE_KEY);
-    if (stored) {
-      setUser(stored);
-    }
+    const onUnauthorized = () => setSession(null);
+    window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
   }, []);
 
-  const handleLogin = (username: string) => {
-    window.localStorage.setItem(AUTH_STORAGE_KEY, username);
-    setUser(username);
+  const handleLogin = (newSession: Session) => {
+    saveSession(newSession);
+    setSession(newSession);
   };
 
   const handleLogout = () => {
-    window.localStorage.removeItem(AUTH_STORAGE_KEY);
-    setUser(null);
+    clearSession();
+    setSession(null);
   };
 
-  if (!user) {
+  if (!session) {
     return <LoginForm onLogin={handleLogin} />;
   }
 
-  return <KanbanBoard user={user} onLogout={handleLogout} />;
+  return <KanbanBoard key={session.username} user={session.username} onLogout={handleLogout} />;
 }

@@ -33,7 +33,7 @@ describe("KanbanBoard", () => {
   it("renders five columns after loading board data", async () => {
     render(<KanbanBoard />);
     expect(await screen.findAllByTestId(/column-/i)).toHaveLength(5);
-    expect(global.fetch).toHaveBeenCalledWith("/api/kanban");
+    expect(global.fetch).toHaveBeenCalledWith("/api/kanban", expect.anything());
   });
 
   it("renames a column and persists changes to API", async () => {

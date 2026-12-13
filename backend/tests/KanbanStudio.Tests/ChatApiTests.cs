@@ -35,7 +35,7 @@ public class ChatApiTests
         };
 
         using var factory = new CustomWebApplicationFactory { MockChatService = fakeService };
-        var client = factory.CreateClient();
+        var client = await factory.CreateAuthenticatedClientAsync();
 
         var payload = new AIChatRequest
         {
@@ -83,7 +83,7 @@ public class ChatApiTests
         };
 
         using var factory = new CustomWebApplicationFactory { MockChatService = fakeService };
-        var client = factory.CreateClient();
+        var client = await factory.CreateAuthenticatedClientAsync();
 
         var payload = new AIChatRequest
         {
