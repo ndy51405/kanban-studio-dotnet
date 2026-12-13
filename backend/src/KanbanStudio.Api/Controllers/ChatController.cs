@@ -3,11 +3,14 @@ using KanbanStudio.Api.Models;
 using KanbanStudio.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using KanbanStudio.Api.Auth;
 
 namespace KanbanStudio.Api.Controllers;
 
 [ApiController]
 [Authorize]
+[EnableRateLimiting(RateLimits.Chat)]
 [Route("api/[controller]")]
 public class ChatController : ControllerBase
 {

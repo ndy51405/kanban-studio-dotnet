@@ -29,6 +29,7 @@ builder.Services
         options.TokenValidationParameters = jwtSettings.ValidationParameters();
     });
 builder.Services.AddAuthorization();
+builder.Services.AddKanbanRateLimits(builder.Configuration);
 
 builder.Services.AddControllers();
 builder.Services.Configure<ApiBehaviorOptions>(options =>
@@ -49,6 +50,8 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();
+
 // Create schema (no migrations yet) and seed defaults
 using (var scope = app.Services.CreateScope())
 {
@@ -65,6 +68,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers();
 

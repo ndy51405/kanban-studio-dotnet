@@ -5,11 +5,13 @@ using KanbanStudio.Api.Data.Entities;
 using KanbanStudio.Api.Data.Repositories;
 using KanbanStudio.Api.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace KanbanStudio.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
+[EnableRateLimiting(RateLimits.Auth)]
 public partial class AuthController : ControllerBase
 {
     public const int MinPasswordLength = 8;

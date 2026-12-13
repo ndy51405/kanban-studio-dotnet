@@ -30,12 +30,18 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 {
     public IAIChatService? MockChatService { get; set; }
 
+    /// <summary>Per-minute limits; high by default so ordinary tests never hit them.</summary>
+    public int AuthPerMinute { get; init; } = 1000;
+    public int ChatPerMinute { get; init; } = 1000;
+
     /// <summary>A database of its own for each factory; the app's migrations create it on startup.</summary>
     public string ConnectionString { get; } = TestPostgres.ConnectionStringFor($"test_{Guid.NewGuid():N}");
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Default", ConnectionString);
+        builder.UseSetting("RateLimiting:AuthPerMinute", AuthPerMinute.ToString());
+        builder.UseSetting("RateLimiting:ChatPerMinute", ChatPerMinute.ToString());
 
         builder.ConfigureServices(services =>
         {
