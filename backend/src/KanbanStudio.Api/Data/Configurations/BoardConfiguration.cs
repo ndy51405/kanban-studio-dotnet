@@ -13,8 +13,7 @@ public class BoardConfiguration : IEntityTypeConfiguration<Board>
         e.Property(b => b.Id).HasColumnName("id");
         e.Property(b => b.UserId).HasColumnName("user_id");
         e.Property(b => b.UpdatedAt).HasColumnName("updated_at");
-        // Column type is provider-specific (jsonb on Postgres); set in KanbanDbContext.OnModelCreating.
-        e.Property(b => b.BoardJson).HasColumnName("board_json").IsRequired();
+        e.Property(b => b.BoardJson).HasColumnName("board_json").HasColumnType("jsonb").IsRequired();
 
         e.HasIndex(b => b.UserId).IsUnique();
         e.HasOne(b => b.User)

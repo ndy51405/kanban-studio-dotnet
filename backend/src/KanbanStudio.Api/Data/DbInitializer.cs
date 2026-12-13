@@ -35,22 +35,20 @@ public static class DbInitializer
     }
 
     /// <summary>
-    /// Creates the schema if the database is empty (no migrations yet) and seeds the default user and board.
-    /// On PostgreSQL an advisory lock keeps instances that start together from initializing at the same time.
+    /// Applies pending EF Core migrations (creating the database if needed) and seeds the default user and board.
+    /// An advisory lock keeps instances that start together from initializing at the same time.
     /// </summary>
     public static async Task InitializeAsync(KanbanDbContext db, string initialPassword, CancellationToken ct = default)
     {
-        var isPostgres = db.Database.IsNpgsql();
-        if (isPostgres)
-        {
-            // Keep one connection open so the session-level lock and the work below share it.
-            await db.Database.OpenConnectionAsync(ct);
-            await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_lock(" + InitLockKey + ")", ct);
-        }
+        // Migrate first: it creates the database when missing, and the lock below needs a database to connect to.
+        await db.Database.MigrateAsync(ct);
+
+        // Keep one connection open so the session-level lock and the work below share it.
+        await db.Database.OpenConnectionAsync(ct);
+        await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_lock(" + InitLockKey + ")", ct);
 
         try
         {
-            await db.Database.EnsureCreatedAsync(ct);
 
             var user = await db.Users.Include(u => u.Board)
                 .SingleOrDefaultAsync(u => u.Username == DefaultUsername, ct);
@@ -79,11 +77,8 @@ public static class DbInitializer
         }
         finally
         {
-            if (isPostgres)
-            {
-                await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_unlock(" + InitLockKey + ")", CancellationToken.None);
-                await db.Database.CloseConnectionAsync();
-            }
+            await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_unlock(" + InitLockKey + ")", CancellationToken.None);
+            await db.Database.CloseConnectionAsync();
         }
     }
 }

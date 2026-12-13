@@ -29,7 +29,7 @@ RUN dotnet publish backend/src/KanbanStudio.Api/KanbanStudio.Api.csproj -c Relea
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 
-RUN mkdir -p /app/data /app/frontend/dist
+RUN mkdir -p /app/frontend/dist
 
 COPY --from=backend-builder /app/publish ./
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
@@ -37,9 +37,7 @@ COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
 ENV ASPNETCORE_URLS=http://+:8000
 ENV ASPNETCORE_ENVIRONMENT=Production
 ENV STATIC_DIR=/app/frontend/dist
-ENV DATABASE_PATH=/app/data/pm.db
 
 EXPOSE 8000
-VOLUME ["/app/data"]
 
 ENTRYPOINT ["dotnet", "KanbanStudio.Api.dll"]

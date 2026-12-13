@@ -1,7 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using KanbanStudio.Api.Data;
 using KanbanStudio.Api.Models;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace KanbanStudio.Tests;
@@ -9,13 +12,18 @@ namespace KanbanStudio.Tests;
 public class KanbanApiTests
 {
     [Fact]
-    public void InitDb_CreatesFileAndSeedsDefaults()
+    public async Task Startup_AppliesAllMigrations()
     {
         using var factory = new CustomWebApplicationFactory();
         _ = factory.CreateClient();
 
-        Assert.True(File.Exists(factory.DbPath));
-        Assert.True(new FileInfo(factory.DbPath).Length > 0);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<KanbanDbContext>();
+        var pending = await db.Database.GetPendingMigrationsAsync();
+        var applied = await db.Database.GetAppliedMigrationsAsync();
+
+        Assert.Empty(pending);
+        Assert.Equal(db.Database.GetMigrations(), applied);
     }
 
     [Fact]
@@ -40,7 +48,7 @@ public class KanbanApiTests
     }
 
     [Fact]
-    public async Task PutKanban_PersistsMutationsInSqlite()
+    public async Task PutKanban_PersistsMutations()
     {
         using var factory = new CustomWebApplicationFactory();
         var client = factory.CreateClient();
@@ -75,7 +83,7 @@ public class KanbanApiTests
         var putResponse = await client.PutAsJsonAsync("/api/kanban", board);
         Assert.Equal(HttpStatusCode.OK, putResponse.StatusCode);
 
-        // Fetch again and verify persistence in SQLite
+        // Fetch again and verify persistence
         var verifyResponse = await client.GetAsync("/api/kanban");
         Assert.Equal(HttpStatusCode.OK, verifyResponse.StatusCode);
         var updatedBoard = await verifyResponse.Content.ReadFromJsonAsync<BoardData>();

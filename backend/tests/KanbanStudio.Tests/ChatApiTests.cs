@@ -100,7 +100,7 @@ public class ChatApiTests
         Assert.NotNull(data.Board);
         Assert.True(data.Board.Cards.ContainsKey(newCardId));
 
-        // Verify persisted in SQLite
+        // Verify persisted in the database
         var boardResponse = await client.GetAsync("/api/kanban");
         var persistedBoard = await boardResponse.Content.ReadFromJsonAsync<BoardData>();
         Assert.NotNull(persistedBoard);
