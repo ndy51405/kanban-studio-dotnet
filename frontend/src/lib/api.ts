@@ -143,3 +143,12 @@ export async function sendChatMessage(
 
   return res.json();
 }
+
+/** Replaces the signed-in tenant's board with the sample data and returns it. */
+export async function resetKanbanBoard(): Promise<BoardData> {
+  const res = await authFetch("/api/kanban/reset", { method: "POST" });
+  if (!res.ok) {
+    throw await errorFrom(res, "Failed to reset the board");
+  }
+  return res.json();
+}

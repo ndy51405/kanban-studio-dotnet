@@ -45,4 +45,12 @@ public class KanbanController : ControllerBase
 
         return Ok(payload);
     }
+
+    /// <summary>Throws away the tenant's changes and restores the sample board.</summary>
+    [HttpPost("reset")]
+    public async Task<IActionResult> ResetBoard(CancellationToken ct)
+    {
+        var board = await _boards.ResetAsync(ct);
+        return board == null ? NotFound(new { detail = "Board not found" }) : Ok(board);
+    }
 }

@@ -32,4 +32,10 @@ public class BoardRepository : IBoardRepository
         await _db.SaveChangesAsync(ct);
         return true;
     }
+
+    public async Task<BoardData?> ResetAsync(CancellationToken ct = default)
+    {
+        var sample = BoardSeed.Create();
+        return await UpdateAsync(sample, ct) ? sample : null;
+    }
 }

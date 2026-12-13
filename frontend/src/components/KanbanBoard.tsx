@@ -13,7 +13,7 @@ import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
 import { ChatSidebar } from "@/components/ChatSidebar";
 import { createId, initialData, moveCard, type BoardData } from "@/lib/kanban";
-import { fetchKanbanBoard, updateKanbanBoard } from "@/lib/api";
+import { fetchKanbanBoard, resetKanbanBoard, updateKanbanBoard } from "@/lib/api";
 
 export interface KanbanBoardProps {
   user?: string;
@@ -62,6 +62,24 @@ export const KanbanBoard = ({
       console.error("Failed to persist board:", err);
       setError("Failed to save changes to the server.");
     });
+  };
+
+  const [resetting, setResetting] = useState(false);
+
+  const handleReset = async () => {
+    if (!window.confirm("Reset the board to the sample data? Your changes will be lost.")) {
+      return;
+    }
+    setResetting(true);
+    try {
+      setBoard(await resetKanbanBoard());
+      setError(null);
+    } catch (err) {
+      console.error("Failed to reset board:", err);
+      setError("Failed to reset the board.");
+    } finally {
+      setResetting(false);
+    }
   };
 
   const sensors = useSensors(
@@ -223,6 +241,14 @@ export const KanbanBoard = ({
               >
                 <span className="h-2 w-2 rounded-full bg-[var(--accent-yellow)]" />
                 AI Assistant
+              </button>
+              <button
+                type="button"
+                onClick={handleReset}
+                disabled={resetting}
+                className="rounded-2xl border border-[var(--stroke)] bg-white px-5 py-4 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--navy-dark)] shadow-sm transition hover:bg-[var(--surface)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-blue)] disabled:opacity-50"
+              >
+                {resetting ? "Resetting..." : "Reset to sample"}
               </button>
               {onLogout ? (
                 <button
