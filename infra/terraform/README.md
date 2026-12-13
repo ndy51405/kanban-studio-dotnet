@@ -1,6 +1,6 @@
 # Terraform：Kanban Studio 的 GCP 資源
 
-這裡用 Terraform 管理 [docs/DEPLOY_GCP.md](../../docs/DEPLOY_GCP.md) 裡手動建立的資源，以及 CI/CD 需要的 Workload Identity 設定。
+這裡用 Terraform 管理 [docs/DEPLOY_GCP_LOG.md](../../docs/DEPLOY_GCP_LOG.md) 裡手動建立的資源，以及 CI/CD 需要的 Workload Identity 設定。
 
 | 檔案 | 管理的資源 |
 | :--- | :--- |

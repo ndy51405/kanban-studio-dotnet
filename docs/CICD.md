@@ -15,7 +15,7 @@ flowchart LR
 ```
 
 - **不用金鑰檔**：GitHub Actions 透過 Workload Identity Federation（WIF）換取 GCP 短期憑證，GitHub 上不需要存任何 secret。
-- **只換映像檔**：部署只指定新的映像檔，secret、Cloud SQL 連線、IAP、擴展設定都沿用上一版。要改這些設定時，照 [DEPLOY_GCP.md](DEPLOY_GCP.md) 第 6 段手動部署一次。
+- **只換映像檔**：部署只指定新的映像檔，secret、Cloud SQL 連線、IAP、擴展設定都沿用上一版。要改這些設定時，照 [DEPLOY_GCP_LOG.md](DEPLOY_GCP_LOG.md) 第 6 段手動部署一次。
 - **映像檔標籤**是完整的 commit SHA，Cloud Run 的 revision 可以直接對應到 commit。
 - PR 階段**不會**拿到 GCP 憑證：WIF 只接受 `main` 分支的 token。
 
@@ -51,7 +51,7 @@ gcloud run services describe kanban-studio --region=asia-east1 --project=kanban-
 
 ## 回滾
 
-GitHub 上 revert 那個 PR 再合併，就會重新部署舊版。急的話直接切流量（見 [DEPLOY_GCP.md](DEPLOY_GCP.md)「之後更新網站」）：
+GitHub 上 revert 那個 PR 再合併，就會重新部署舊版。急的話直接切流量（見 [DEPLOY_GCP_LOG.md](DEPLOY_GCP_LOG.md)「之後更新網站」）：
 
 ```powershell
 gcloud run services update-traffic kanban-studio --region=asia-east1 --to-revisions=<revision 名稱>=100

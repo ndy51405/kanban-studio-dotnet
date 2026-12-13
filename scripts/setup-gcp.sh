@@ -206,7 +206,7 @@ TOTAL_STAGES=11
 cd "$(dirname "$0")/.."
 ENV_FILE=".env.gcp"
 
-# Fixed names used by docs/PLAN_CLOUD.md
+# Fixed names used by docs/PLAN.md and docs/DEPLOY_GCP_LOG.md
 REPO=kanban
 SERVICE=kanban-studio
 SQL_INSTANCE=kanban-db

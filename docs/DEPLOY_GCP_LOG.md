@@ -1,8 +1,8 @@
-# GCP 部署紀錄：Cloud Run + Cloud SQL（`DEPLOY_GCP.md`）
+# GCP 部署紀錄：Cloud Run + Cloud SQL（`DEPLOY_GCP_LOG.md`）
 
 這份文件記錄 Kanban Studio **實際部署到 Google Cloud 的完整過程**：從安裝 gcloud 開始，到可以用 Google 帳號登入網站為止。每一步都附上當時執行的指令，以及途中遇到的問題和解法。
 
-- 規劃與設計理由請看 [PLAN_CLOUD.md](PLAN_CLOUD.md)。本文是照著它實際做一遍的紀錄，有幾處跟計畫不同（見[與計畫的差異](#與-plan_cloudmd-的差異)）。
+- 規劃、目前進度與設計理由請看 [PLAN.md](PLAN.md)。本文是照著原本的雲端計畫實際做一遍的紀錄，有幾處跟計畫不同（見[與原始計畫的差異](#與原始計畫的差異)）。
 - 想用互動式腳本部署的話，有 [scripts/setup-gcp.sh](../scripts/setup-gcp.sh)。這次沒有用它，所有指令都是手動在 PowerShell 執行。
 
 ## 部署結果
@@ -119,7 +119,7 @@ gcloud sql instances patch kanban-db --deletion-protection
 
 ### 不用試用時：用指令建立最小規格
 
-這是 [PLAN_CLOUD.md](PLAN_CLOUD.md) 4.3 節的規格，每月約 US$10～15。約需 10～15 分鐘：
+這是原本計畫的規格，每月約 US$10～15。約需 10～15 分鐘：
 
 ```powershell
 gcloud sql instances create kanban-db --database-version=POSTGRES_17 --edition=ENTERPRISE --tier=db-f1-micro --region=asia-east1 --storage-type=SSD --storage-size=10GB --storage-auto-increase --backup-start-time=18:00 --enable-point-in-time-recovery --deletion-protection
@@ -430,9 +430,9 @@ gcloud run services update-traffic kanban-studio --region=asia-east1 --to-revisi
 - [x] 導入 EF Core Migrations 取代 `EnsureCreated`。
 - [x] 實作真正的 API 驗證（JWT），並改成多租戶（第 9 段）。
 
-## 與 PLAN_CLOUD.md 的差異
+## 與原始計畫的差異
 
-| 項目 | PLAN_CLOUD.md | 實際部署 |
+| 項目 | 原始計畫（已併入 [PLAN.md](PLAN.md)） | 實際部署 |
 | :--- | :--- | :--- |
 | 部署方式 | bash 指令 / Cloud Shell | Windows PowerShell，手動逐步執行 |
 | Cloud SQL | `db-f1-micro`、PostgreSQL 17、開備份 | 30 天免費試用（Enterprise Plus、N-8、PostgreSQL 18、無備份） |

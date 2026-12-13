@@ -1,0 +1,230 @@
+# Kanban Studio 規劃與進度（`PLAN.md`）
+
+本文件合併了原本的雲端部署計畫（`PLAN_CLOUD.md`）和企業化計畫（`PLAN_ENTERPRISE.md`），並更新到 2026-12-13 的狀態。原始版本可以在 git 歷史中找到。
+
+- 實際部署的逐步紀錄：[DEPLOY_GCP_LOG.md](DEPLOY_GCP_LOG.md)
+- CI/CD 設定：[CICD.md](CICD.md)
+- 基礎建設（Terraform）：[infra/terraform/README.md](../infra/terraform/README.md)
+
+狀態標示：✅ 完成　🟡 部分完成　❌ 未開始
+
+---
+
+## 1. 現況架構
+
+```mermaid
+flowchart LR
+    User["瀏覽器<br/>React SPA"] -->|"HTTPS + JWT"| CR["Cloud Run：kanban-studio<br/>ASP.NET Core 10 API + 前端靜態檔<br/>0～3 個實例"]
+    CR -->|"EF Core（依租戶過濾）<br/>Unix socket"| SQL[("Cloud SQL<br/>PostgreSQL 18")]
+    CR -->|"HTTPS"| Gemini["Gemini API"]
+    SM["Secret Manager<br/>DB 連線字串、Gemini 金鑰、<br/>初始密碼、JWT 簽章金鑰"] -.注入環境變數.-> CR
+    GH["GitHub Actions"] -->|"Workload Identity Federation<br/>建置、推送、部署"| AR["Artifact Registry"]
+    AR -.映像檔.-> CR
+    TF["Terraform<br/>state 在 GCS"] -.管理.-> CR & SQL & SM & AR
+```
+
+| 層 | 現況 |
+| :--- | :--- |
+| 前端 | React 19 + Vite + TypeScript + Tailwind CSS 4，`@dnd-kit` 拖放，Vitest 測試 |
+| 後端 | ASP.NET Core 10 Web API（Controllers），EF Core 10 + Npgsql，xUnit + Testcontainers 測試 |
+| 資料 | PostgreSQL；`tenants`、`users`、`boards` 三張表，看板內容存成一份 `jsonb`；EF Core Migrations 在啟動時套用 |
+| 驗證 | JWT（HS256、8 小時）；密碼 PBKDF2-SHA256；註冊時自動建立一個租戶 |
+| 多租戶 | token 帶 `tenant_id`，EF Core 全域查詢過濾器依租戶過濾，沒有租戶時查不到任何資料（fail closed） |
+| AI | Gemini（`gemini-3.5-flash-lite`，503 時改用 `gemini-3.8-flash`），結構化 JSON 輸出 |
+| 部署 | Cloud Run（公開，IAP 可選）、Cloud SQL、Secret Manager、Artifact Registry；Terraform 管理 |
+| CI/CD | GitHub Actions：PR 跑前後端測試與 Docker 建置；合併到 `main` 自動部署 |
+
+---
+
+## 2. 進度總覽
+
+| 優先 | 主題 | 狀態 | 剩下的工作 |
+| :--- | :--- | :--- | :--- |
+| P0 | 驗證與授權 | ✅ | refresh token、OIDC/SSO（選用） |
+| P0 | 密碼與預設帳號 | 🟡 | 正式環境仍會建立 `user`（密碼來自 secret） |
+| P0 | CORS、流量限制 | ✅ | — |
+| P0 | 安全標頭、容器以非 root 執行 | ❌ | 見 4.1 |
+| P0 | Cloud SQL 試用到期（約 2027-01-08） | ❌ | **最急**：降規格、開備份，見 4.1 |
+| P1 | EF Core + PostgreSQL + Migrations | ✅ | — |
+| P1 | 正規化資料表、細粒度 API、樂觀鎖 | ❌ | 見 4.2 |
+| P2 | AI 治理（function calling、韌性、配額） | 🟡 | 只有流量限制與 503 備援，見 4.3 |
+| P2 | 多租戶與協作 | 🟡 | 已做租戶隔離；缺成員、RBAC、稽核、即時同步，見 4.4 |
+| P3 | 可觀測性與錯誤處理 | 🟡 | AI 錯誤已不外洩；缺 ProblemDetails、健康檢查、告警，見 4.5 |
+| P3 | 前端品質 | ❌ | 見 4.6 |
+| P3 | CI/CD 與多環境 | 🟡 | 已自動部署；缺 E2E、安全掃描、staging、canary，見 4.7 |
+| P3 | 基礎建設即程式碼 | ✅ | 單一環境；CI 尚未跑 `terraform plan` |
+
+---
+
+## 3. 已完成
+
+### 3.1 雲端部署（原 PLAN_CLOUD 第 3～5 節）
+
+- 資料庫從 SQLite 改成 PostgreSQL。本機用 `docker compose` 的 PostgreSQL，測試用 Testcontainers，正式環境用 Cloud SQL。
+- 單一容器映像檔：多階段 Dockerfile 把前端打包進 .NET 映像檔，監聽 `8000`。
+- GCP：Artifact Registry、Cloud SQL、Secret Manager、專用服務帳號 `kanban-run`、Cloud Run。
+- 多個實例同時啟動時，用 `pg_advisory_lock` 確保只有一個在寫入預設資料。
+- 初始密碼由 `INITIAL_ADMIN_PASSWORD` 提供，非開發環境沒設定就拒絕啟動；CORS 只在開發環境啟用。
+
+### 3.2 安全與身分（原 PLAN_ENTERPRISE P0）
+
+- `POST /api/auth/login`、`POST /api/auth/register` 簽發 JWT；看板與 AI 的 API 都加上 `[Authorize]`。
+- 簽章金鑰來自 `Jwt__SigningKey`（Secret Manager 的 `jwt-signing-key`），正式環境沒有就拒絕啟動。
+- 密碼改用 PBKDF2-SHA256（210,000 次、16 bytes salt），固定時間比對；舊的 SHA-256 雜湊仍可驗證。
+- 流量限制：登入與註冊每個 IP 每分鐘 10 次；AI 對話每個租戶每分鐘 10 次。只信任 Cloud Run 前端加上的最後一個 `X-Forwarded-For`。
+- 前端送出 `Authorization: Bearer`，收到 401 自動回到登入頁；開發用的一鍵填入帳號只在開發環境顯示。
+
+### 3.3 資料層（原 PLAN_ENTERPRISE P1 第 4 項的前半）
+
+- EF Core + Npgsql，Repository 模式。
+- EF Core Migrations：`InitialCreate`、`AddTenants`，啟動時自動套用；`AddTenants` 會替既有使用者回填租戶。
+
+### 3.4 多租戶（原 PLAN_ENTERPRISE P2 第 8 項的最小版本）
+
+- `tenants` 資料表；`users`、`boards` 都有 `tenant_id`，每個租戶一張看板。
+- 註冊時建立新租戶和一份範例看板，不同帳號的資料完全隔離。
+- 全域查詢過濾器沒有租戶時查不到資料，`SaveChanges` 拒絕寫入其他租戶的資料。
+- `POST /api/kanban/reset` 和「Reset to sample」按鈕：只重置自己租戶的看板。
+
+### 3.5 CI/CD 與基礎建設（原 PLAN_CLOUD 第 8 節的階段 1～3）
+
+- GitHub Actions：PR 跑後端測試、前端建置與測試、Docker 建置；合併到 `main` 後建置映像檔（標籤為 commit SHA）並部署到 Cloud Run。
+- GitHub 透過 Workload Identity Federation 取得 GCP 憑證，不存任何金鑰；只接受 `main` 分支。
+- Terraform 管理所有 GCP 資源，state 存在 GCS；secret 的值不進 Terraform。
+- IAP 改為可選（`iap_enabled`，預設關閉），網站公開，由 App 自己的 JWT 登入保護。
+
+---
+
+## 4. 待辦事項
+
+### 4.1 P0：上線前與費用（最優先）
+
+- [ ] **Cloud SQL 試用約 2027-01-08 到期**：在 `infra/terraform/database.tf` 改成 `ENTERPRISE` + 小規格（例如 `db-f1-micro`），開啟自動備份與 PITR。試用的 Enterprise Plus N-8 到期後每月費用很高。
+- [ ] 設定帳單預算警示（例如每月 US$30，50%／90%／100% 通知）與 Gemini 金鑰的用量上限。
+- [ ] Gemini API 金鑰從網址參數 `?key=` 改成 `x-goog-api-key` 標頭，避免出現在日誌中。
+- [ ] 安全標頭：`Strict-Transport-Security`、`Content-Security-Policy`、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`。
+- [ ] Dockerfile 的執行階段改用非 root 使用者（`USER $APP_UID`）。
+- [ ] 正式環境不再自動建立 `user` 帳號（展示帳號改用註冊建立）。
+- [ ] （選用）refresh token 輪替；OIDC/SSO（Entra ID、Google、Auth0）。
+
+### 4.2 P1：資料模型、API 與並行
+
+目前每次拖曳或編輯都用 `PUT /api/kanban` 覆寫整份看板 JSON，同時操作時後寫的會蓋掉先寫的（lost update）。
+
+- [ ] 把 `board_json` 拆成正規化的資料表：`Boards`（每個租戶可以有多張）、`Columns`（`Position`、`WipLimit`）、`Cards`（`Position`、`Priority`、`AssigneeId`、`DueDate`）、`ChatSessions` / `ChatMessages`。用 expand／contract 的方式分次遷移（見第 5 節）。
+- [ ] 細粒度 API：`POST /api/boards/{boardId}/cards`、`PATCH .../cards/{cardId}`、`POST .../cards/{cardId}/move`（fractional index 排序）、`DELETE .../cards/{cardId}`、欄位的新增與修改。
+- [ ] 樂觀鎖：用 PostgreSQL 的 `xmin` 當 row version，搭配 `ETag` / `If-Match`，過期的更新回 `409 Conflict`。
+- [ ] 輸入驗證（FluentValidation 或 DataAnnotations）：標題與內容長度上限、欄位 ID 正確、請求大小上限。
+
+### 4.3 P2：AI 治理與可靠性
+
+目前 AI 修改看板的方式是要求模型回傳**整份**看板，再整份覆寫。看板變大時既慢又耗 token，模型漏掉卡片就會造成資料遺失。
+
+- [ ] 改用 **Gemini function calling**：`create_card`、`update_card`、`move_card`、`delete_card`（需使用者確認或軟刪除）、`rename_column`。在交易中逐一執行並驗證，模型不可能誤刪無關的卡片。
+- [ ] 用 `Microsoft.Extensions.Http.Resilience` 加上重試（指數退避加 jitter）、逾時、斷路器，處理 429 和 5xx。
+- [ ] Server-Sent Events 串流回覆。
+- [ ] 防範 prompt injection（卡片內容加上分隔標記、驗證輸出）。
+- [ ] 保存對話紀錄與 token 用量（`PromptTokenCount`、`CandidatesTokenCount`），依租戶計算配額與成本。
+- [ ] 限制前端送來的對話歷史長度。
+
+### 4.4 P2：多租戶協作與功能深度
+
+- [ ] 租戶成員：邀請其他使用者加入同一個租戶；一個租戶多張看板。
+- [ ] RBAC：`WorkspaceAdmin`、`BoardAdmin`、`Member`、`Viewer`。
+- [ ] 稽核紀錄（`AuditLogs`）：記錄是誰（使用者或 AI）在什麼時候改了什麼，含前後差異；軟刪除與還原。
+- [ ] SignalR 即時同步（多實例時用 Redis backplane）。
+- [ ] 卡片欄位：負責人、到期日、優先度、標籤、留言、子任務；搜尋與篩選。
+
+### 4.5 P3：可觀測性與錯誤處理
+
+- [ ] 統一錯誤格式為 RFC 9457 `ProblemDetails`（`AddProblemDetails()`、`UseExceptionHandler()`）。
+- [ ] 健康檢查：`/health/live`（行程存活）與 `/health/ready`（資料庫連線與 migration 狀態）；Cloud Run startup probe 改用 HTTP。
+- [ ] 結構化日誌與 OpenTelemetry（請求延遲、錯誤率、AI token 用量、資料庫查詢時間）。
+- [ ] Cloud Monitoring 告警：Cloud Run 5xx 比率、Cloud SQL CPU、連線數與儲存空間。
+- [ ] 演練一次 Cloud SQL 備份還原。
+
+### 4.6 P3：前端品質
+
+- [ ] TanStack Query：伺服器狀態快取、樂觀更新、失敗時自動復原。
+- [ ] Error boundary、錯誤通知（toast）、離線提示。
+- [ ] 無障礙（WCAG 2.1 AA）：鍵盤拖放、ARIA live 公告；多語系（i18next）。
+
+### 4.7 P3：CI/CD 與多環境
+
+- [ ] Playwright E2E：註冊、登入、拖放、重置、AI 對話（可以 mock Gemini）。
+- [ ] 安全掃描：開啟 Dependabot、CodeQL、Trivy 掃描映像檔；`dotnet list package --vulnerable` 和 `npm audit` 放進 CI；測試覆蓋率門檻。
+- [ ] 前端 lint（ESLint）。
+- [ ] 部署改用映像檔 digest（build once, deploy many）。
+- [ ] Staging 環境（獨立 GCP 專案，或先共用 Cloud SQL 執行個體但用不同的 database 和帳號）。
+- [ ] GitHub Environment `production` 加上人工核准；canary（先 `--no-traffic --tag=canary`，再 10%，最後 100%）。
+- [ ] 基礎建設變更也走 PR：CI 跑 `terraform plan`，合併後才 `apply`；多環境時改成 module 加上各環境的 tfvars。
+- [ ] Migration 改成部署前用 Cloud Run Job 執行（見 5.2）。
+
+---
+
+## 5. 設計決定與原計畫的差異
+
+### 5.1 EF Core Migrations 取代 DbUp
+
+原計畫用原生 Npgsql 加 DbUp 的 SQL 腳本。後來資料存取改成 EF Core（Repository 模式），所以直接用 EF Core Migrations：模型與 schema 一起演進，`dotnet ef migrations add` 自動產生，還能在 C# 中混寫 SQL（例如 `AddTenants` 的回填）。`dotnet-ef` 是 repo 的本地工具（`dotnet-tools.json`）。
+
+### 5.2 Migration 在啟動時執行，尚未拆成 Job
+
+目前每個實例啟動時呼叫 `MigrateAsync()`。EF Core 會用鎖避免同時遷移，預設資料再加上 advisory lock。這在單一環境、低流量的情況下夠用，但有兩個代價：schema 變更失敗會讓新版服務起不來；啟動時間變長。之後有 staging 或 schema 變更變頻繁時，改成原計畫的做法：同一個映像檔加上 `--migrate` 參數，由 Cloud Run Job 在部署前執行。
+
+### 5.3 「只前進」的一次性例外
+
+原則是 migration 只前進、不回頭，向後相容（expand／contract）。唯一的例外是 `InitialCreate` 開頭的 `DROP TABLE IF EXISTS boards, users`：導入 migration 之前，資料庫是 `EnsureCreated` 建的，沒有遷移紀錄，裡面也只有示範資料，所以直接刪掉重建。之後的 migration 一律遵守原則。
+
+### 5.4 從 IAP 改為公開網站
+
+原計畫先用 IAP 只讓指定的 Google 帳號進入，等 API 有真正的驗證後再公開。JWT 和多租戶完成後，IAP 改成可選（預設關閉），網站公開讓任何人註冊試用，用流量限制和 Gemini 用量上限控制風險。切換步驟見 [DEPLOY_GCP_LOG.md](DEPLOY_GCP_LOG.md) 第 9 段。
+
+### 5.5 多租戶的最小版本
+
+每次註冊建立一個新租戶，租戶裡目前只有一位使用者和一張看板。使用者名稱全域唯一，登入時先找到使用者，再從使用者得到租戶。資料表已經以租戶為單位，之後加入成員邀請、多張看板、RBAC 時不必再搬資料。
+
+### 5.6 Cloud SQL 用了 30 天試用
+
+原計畫是 `db-f1-micro`、PostgreSQL 17、開備份。實際部署時用了 Enterprise Plus 的 30 天免費試用（N-8、PostgreSQL 18、沒開備份），到期前必須降規格（見 4.1）。
+
+### 5.7 部署方式
+
+原計畫用 bash 或 Cloud Shell 手動部署。實際是先在 Windows PowerShell 手動建立，之後由 Terraform 接管（import），並由 GitHub Actions 自動部署。原計畫的 SQLite 資料搬移沒有做，雲端從空的資料庫開始。
+
+---
+
+## 6. 沿用的原則
+
+- **同一個映像檔、不同的設定**：所有環境差異都由環境變數注入（`ASPNETCORE_ENVIRONMENT`、`ConnectionStrings__Default`、`GEMINI_API_KEY`、`INITIAL_ADMIN_PASSWORD`、`Jwt__SigningKey`）。
+- **機密不進版控也不進 Terraform state**：Terraform 只建立 secret 本身，值用 `gcloud secrets versions add` 寫入。
+- **Schema 變更向後相容**：部署期間新舊版會同時存在，回滾也會跑回舊版。重新命名欄位要拆成 expand → migrate → contract 三次發版。
+- **正式資料不複製到低層環境**：真的需要時，先去識別化。
+- **CI 不存放金鑰檔**：一律用 Workload Identity Federation。
+
+---
+
+## 7. 成本估算（每月，粗估）
+
+> 只是數量級參考，實際價格請用 [GCP Pricing Calculator](https://cloud.google.com/products/calculator) 以 `asia-east1` 試算。
+
+| 項目 | 估算 |
+| :--- | :--- |
+| Cloud SQL 試用執行個體（Enterprise Plus N-8） | 試用期內免費；**到期後費用很高，必須降規格** |
+| Cloud SQL `db-f1-micro` + 10 GB SSD + 備份 | 約 US$10～15，主要的固定成本 |
+| Cloud Run（`min-instances=0`，低流量） | 免費額度內通常接近 0 |
+| Cloud Run（`min-instances=1`，避免冷啟動） | 每月約多 US$10～40 |
+| Artifact Registry / Secret Manager | 通常不到 US$1 |
+| Gemini API | 依用量計費，**務必設定上限** |
+| Staging（選用） | 獨立 Cloud SQL 約再加 US$10～15；共用執行個體則幾乎不增加 |
+
+---
+
+## 8. 建議執行順序
+
+1. **費用與上線前（4.1）**：Cloud SQL 降規格與備份、預算警示、Gemini 上限、Gemini 金鑰移到標頭、安全標頭、非 root 容器。
+2. **可觀測性（4.5）**：ProblemDetails、健康檢查、告警。工作量小，效益高。
+3. **AI 改用 function calling（4.3）**：消除 AI 覆寫整份看板造成資料遺失的風險。
+4. **資料正規化與細粒度 API（4.2）**：同時解決並行覆寫問題，也是 function calling 和協作功能的基礎。
+5. **協作（4.4）**：成員、RBAC、稽核、即時同步。
+6. **多環境與發布流程（4.7）**：staging、人工核准、canary、migration Job、E2E 與安全掃描。
