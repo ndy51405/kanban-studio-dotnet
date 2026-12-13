@@ -16,11 +16,13 @@ public class ChatController : ControllerBase
 {
     private readonly IBoardRepository _boards;
     private readonly IAIChatService _chatService;
+    private readonly ILogger<ChatController> _logger;
 
-    public ChatController(IBoardRepository boards, IAIChatService chatService)
+    public ChatController(IBoardRepository boards, IAIChatService chatService, ILogger<ChatController> logger)
     {
         _boards = boards;
         _chatService = chatService;
+        _logger = logger;
     }
 
     [HttpPost]
@@ -41,9 +43,11 @@ public class ChatController : ControllerBase
             }
             return Ok(response);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            return StatusCode(500, new { detail = $"AI service error: {ex.Message}" });
+            // Details (upstream status, response bodies) go to the log, not to the client.
+            _logger.LogError(ex, "AI chat request failed");
+            return StatusCode(500, new { detail = "The AI assistant is unavailable right now. Please try again later." });
         }
     }
 }

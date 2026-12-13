@@ -108,4 +108,24 @@ public class ChatApiTests
         Assert.Equal("Created by AI", persistedBoard.Cards[newCardId].Title);
         Assert.Contains(newCardId, persistedBoard.Columns[0].CardIds);
     }
+
+    [Fact]
+    public async Task Chat_ServiceFailure_Returns500WithoutInternalDetails()
+    {
+        var fakeService = new FakeChatService
+        {
+            Handler = (msg, history, board) =>
+                throw new HttpRequestException("Gemini 403: API key AIza-secret-detail rejected")
+        };
+
+        using var factory = new CustomWebApplicationFactory { MockChatService = fakeService };
+        var client = await factory.CreateAuthenticatedClientAsync();
+
+        var response = await client.PostAsJsonAsync("/api/chat", new AIChatRequest { Message = "hi", History = [] });
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("AIza", body);
+        Assert.Contains("unavailable", body);
+    }
 }
