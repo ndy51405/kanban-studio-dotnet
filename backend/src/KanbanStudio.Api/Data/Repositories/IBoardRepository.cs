@@ -2,10 +2,11 @@ using KanbanStudio.Api.Models;
 
 namespace KanbanStudio.Api.Data.Repositories;
 
+/// <summary>The current tenant's board. Every method is scoped by KanbanDbContext's tenant filter.</summary>
 public interface IBoardRepository
 {
-    Task<BoardData?> GetByUsernameAsync(string username, CancellationToken ct = default);
+    Task<BoardData?> GetAsync(CancellationToken ct = default);
 
-    /// <summary>Replaces the user's board. Returns false if the user or board does not exist.</summary>
-    Task<bool> UpdateAsync(string username, BoardData boardData, CancellationToken ct = default);
+    /// <summary>Replaces the board. Returns false if the tenant has no board.</summary>
+    Task<bool> UpdateAsync(BoardData boardData, CancellationToken ct = default);
 }

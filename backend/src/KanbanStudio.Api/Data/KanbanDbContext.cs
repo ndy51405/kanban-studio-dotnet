@@ -1,14 +1,25 @@
 using KanbanStudio.Api.Data.Entities;
+using KanbanStudio.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
 
 namespace KanbanStudio.Api.Data;
 
 public class KanbanDbContext : DbContext
 {
-    public KanbanDbContext(DbContextOptions<KanbanDbContext> options) : base(options)
+    private readonly ITenantContext? _tenant;
+
+    public KanbanDbContext(DbContextOptions<KanbanDbContext> options, ITenantContext? tenant = null) : base(options)
     {
+        _tenant = tenant;
     }
 
+    /// <summary>
+    /// The tenant every query is filtered to. With no tenant (null) tenant-owned queries return nothing;
+    /// code that must look across tenants, such as sign-in, calls <c>IgnoreQueryFilters()</c> explicitly.
+    /// </summary>
+    public long? CurrentTenantId => _tenant?.TenantId;
+
+    public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Board> Boards => Set<Board>();
 
@@ -16,5 +27,45 @@ public class KanbanDbContext : DbContext
     {
         // Picks up every IEntityTypeConfiguration<T> in Data/Configurations.
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(KanbanDbContext).Assembly);
+
+        // EF Core re-reads CurrentTenantId for every query, so one model serves all tenants.
+        modelBuilder.Entity<User>().HasQueryFilter(u => u.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Board>().HasQueryFilter(b => b.TenantId == CurrentTenantId);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        StampAndGuardTenant();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        StampAndGuardTenant();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    /// <summary>
+    /// Within a tenant, new tenant-owned rows get the current tenant, and writing another tenant's row throws.
+    /// </summary>
+    private void StampAndGuardTenant()
+    {
+        if (CurrentTenantId is not { } tenantId)
+        {
+            return;
+        }
+
+        foreach (var entry in ChangeTracker.Entries<ITenantOwned>())
+        {
+            if (entry.State is EntityState.Added && entry.Entity.TenantId == 0)
+            {
+                entry.Entity.TenantId = tenantId;
+            }
+            else if (entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted
+                     && entry.Entity.TenantId != tenantId)
+            {
+                throw new InvalidOperationException("Cannot write data that belongs to another tenant.");
+            }
+        }
     }
 }

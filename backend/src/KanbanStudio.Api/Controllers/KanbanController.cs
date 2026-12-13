@@ -1,4 +1,3 @@
-using KanbanStudio.Api.Auth;
 using KanbanStudio.Api.Data.Repositories;
 using KanbanStudio.Api.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -21,7 +20,7 @@ public class KanbanController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetBoard(CancellationToken ct)
     {
-        var data = await _boards.GetByUsernameAsync(User.GetUsername(), ct);
+        var data = await _boards.GetAsync(ct);
         if (data == null)
         {
             return NotFound(new { detail = "Board not found" });
@@ -38,7 +37,7 @@ public class KanbanController : ControllerBase
             return UnprocessableEntity(new { detail = "Invalid board payload" });
         }
 
-        var success = await _boards.UpdateAsync(User.GetUsername(), payload, ct);
+        var success = await _boards.UpdateAsync(payload, ct);
         if (!success)
         {
             return NotFound(new { detail = "Board or user not found" });

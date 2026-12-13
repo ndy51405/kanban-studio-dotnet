@@ -58,6 +58,8 @@ public record IssuedToken(string Token, DateTimeOffset ExpiresAt);
 
 public class JwtTokenService
 {
+    public const string TenantIdClaim = "tenant_id";
+
     private readonly JwtSettings _settings;
     private readonly TimeProvider _time;
 
@@ -84,6 +86,7 @@ public class JwtTokenService
             [
                 new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
                 new Claim(JwtRegisteredClaimNames.UniqueName, user.Username),
+                new Claim(TenantIdClaim, user.TenantId.ToString()),
             ]),
         };
 
@@ -97,4 +100,8 @@ public static class ClaimsPrincipalExtensions
     public static string GetUsername(this ClaimsPrincipal principal) =>
         principal.FindFirstValue(JwtRegisteredClaimNames.UniqueName)
         ?? throw new InvalidOperationException("The token has no username claim.");
+
+    /// <summary>The tenant from a token this API issued, or null for anonymous requests.</summary>
+    public static long? GetTenantId(this ClaimsPrincipal principal) =>
+        long.TryParse(principal.FindFirstValue(JwtTokenService.TenantIdClaim), out var id) ? id : null;
 }

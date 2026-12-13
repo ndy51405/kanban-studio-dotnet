@@ -13,19 +13,18 @@ public class BoardRepository : IBoardRepository
         _db = db;
     }
 
-    public async Task<BoardData?> GetByUsernameAsync(string username, CancellationToken ct = default)
+    public async Task<BoardData?> GetAsync(CancellationToken ct = default)
     {
         var json = await _db.Boards.AsNoTracking()
-            .Where(b => b.User.Username == username)
             .Select(b => b.BoardJson)
             .SingleOrDefaultAsync(ct);
 
         return string.IsNullOrEmpty(json) ? null : JsonSerializer.Deserialize<BoardData>(json);
     }
 
-    public async Task<bool> UpdateAsync(string username, BoardData boardData, CancellationToken ct = default)
+    public async Task<bool> UpdateAsync(BoardData boardData, CancellationToken ct = default)
     {
-        var board = await _db.Boards.SingleOrDefaultAsync(b => b.User.Username == username, ct);
+        var board = await _db.Boards.SingleOrDefaultAsync(ct);
         if (board == null) return false;
 
         board.BoardJson = JsonSerializer.Serialize(boardData);

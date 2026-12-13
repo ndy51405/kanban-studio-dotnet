@@ -2,6 +2,7 @@ using KanbanStudio.Api.Auth;
 using KanbanStudio.Api.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using KanbanStudio.Api.Services;
+using KanbanStudio.Api.Tenancy;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.FileProviders;
 
@@ -10,6 +11,10 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services
 builder.Services.AddHttpClient<IAIChatService, GeminiChatService>();
 builder.Services.AddKanbanDatabase(builder.Configuration);
+
+// Multi-tenancy: each request's tenant comes from its JWT; KanbanDbContext filters every query by it.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ITenantContext, HttpTenantContext>();
 
 // JWT bearer authentication: /api/auth issues tokens, [Authorize] endpoints require one.
 var jwtSettings = JwtSettings.FromConfiguration(builder.Configuration, builder.Environment);

@@ -12,6 +12,7 @@ public class UserRepository : IUserRepository
         _db = db;
     }
 
+    // Sign-in happens before there is a tenant, so this lookup deliberately spans all tenants.
     public Task<User?> GetByUsernameAsync(string username, CancellationToken ct = default) =>
-        _db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Username == username, ct);
+        _db.Users.IgnoreQueryFilters().AsNoTracking().SingleOrDefaultAsync(u => u.Username == username, ct);
 }

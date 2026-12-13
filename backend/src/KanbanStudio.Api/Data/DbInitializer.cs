@@ -1,5 +1,3 @@
-using System.Text.Json;
-using KanbanStudio.Api.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace KanbanStudio.Api.Data;
@@ -49,31 +47,13 @@ public static class DbInitializer
 
         try
         {
-
-            var user = await db.Users.Include(u => u.Board)
-                .SingleOrDefaultAsync(u => u.Username == DefaultUsername, ct);
-
-            if (user == null)
+            // Startup has no tenant, so look across all of them.
+            var exists = await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Username == DefaultUsername, ct);
+            if (!exists)
             {
-                user = new User
-                {
-                    Username = DefaultUsername,
-                    PasswordHash = PasswordHasher.Hash(initialPassword),
-                    CreatedAt = DateTimeOffset.UtcNow
-                };
-                db.Users.Add(user);
+                TenantProvisioning.AddTenantWithOwner(db, DefaultUsername, PasswordHasher.Hash(initialPassword));
+                await db.SaveChangesAsync(ct);
             }
-
-            if (user.Board == null)
-            {
-                user.Board = new Board
-                {
-                    BoardJson = JsonSerializer.Serialize(BoardSeed.Create()),
-                    UpdatedAt = DateTimeOffset.UtcNow
-                };
-            }
-
-            await db.SaveChangesAsync(ct);
         }
         finally
         {

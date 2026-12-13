@@ -1,0 +1,36 @@
+using System.Text.Json;
+using KanbanStudio.Api.Data.Entities;
+
+namespace KanbanStudio.Api.Data;
+
+public static class TenantProvisioning
+{
+    /// <summary>
+    /// Adds a new tenant with its first user and a board seeded with the sample data. The caller saves the changes.
+    /// </summary>
+    public static User AddTenantWithOwner(KanbanDbContext db, string username, string passwordHash)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var tenant = new Tenant
+        {
+            Name = $"{username}'s workspace",
+            CreatedAt = now,
+            Board = new Board
+            {
+                BoardJson = JsonSerializer.Serialize(BoardSeed.Create()),
+                UpdatedAt = now,
+            },
+        };
+        var user = new User
+        {
+            Username = username,
+            PasswordHash = passwordHash,
+            CreatedAt = now,
+            Tenant = tenant,
+        };
+
+        db.Tenants.Add(tenant);
+        db.Users.Add(user);
+        return user;
+    }
+}

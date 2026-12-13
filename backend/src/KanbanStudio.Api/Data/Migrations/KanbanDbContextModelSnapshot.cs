@@ -36,20 +36,43 @@ namespace KanbanStudio.Api.Data.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("board_json");
 
+                    b.Property<long>("TenantId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("tenant_id");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
-                    b.Property<long>("UserId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("user_id");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId")
+                    b.HasIndex("TenantId")
                         .IsUnique();
 
                     b.ToTable("boards", (string)null);
+                });
+
+            modelBuilder.Entity("KanbanStudio.Api.Data.Entities.Tenant", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("tenants", (string)null);
                 });
 
             modelBuilder.Entity("KanbanStudio.Api.Data.Entities.User", b =>
@@ -70,12 +93,18 @@ namespace KanbanStudio.Api.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("password_hash");
 
+                    b.Property<long>("TenantId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("Username")
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("username");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
 
                     b.HasIndex("Username")
                         .IsUnique();
@@ -85,18 +114,31 @@ namespace KanbanStudio.Api.Data.Migrations
 
             modelBuilder.Entity("KanbanStudio.Api.Data.Entities.Board", b =>
                 {
-                    b.HasOne("KanbanStudio.Api.Data.Entities.User", "User")
+                    b.HasOne("KanbanStudio.Api.Data.Entities.Tenant", "Tenant")
                         .WithOne("Board")
-                        .HasForeignKey("KanbanStudio.Api.Data.Entities.Board", "UserId")
+                        .HasForeignKey("KanbanStudio.Api.Data.Entities.Board", "TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("User");
+                    b.Navigation("Tenant");
                 });
 
             modelBuilder.Entity("KanbanStudio.Api.Data.Entities.User", b =>
                 {
+                    b.HasOne("KanbanStudio.Api.Data.Entities.Tenant", "Tenant")
+                        .WithMany("Users")
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("KanbanStudio.Api.Data.Entities.Tenant", b =>
+                {
                     b.Navigation("Board");
+
+                    b.Navigation("Users");
                 });
 #pragma warning restore 612, 618
         }
