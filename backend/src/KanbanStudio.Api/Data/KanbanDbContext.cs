@@ -22,6 +22,7 @@ public class KanbanDbContext : DbContext
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Board> Boards => Set<Board>();
+    public DbSet<AiUsage> AiUsage => Set<AiUsage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -31,6 +32,7 @@ public class KanbanDbContext : DbContext
         // EF Core re-reads CurrentTenantId for every query, so one model serves all tenants.
         modelBuilder.Entity<User>().HasQueryFilter(u => u.TenantId == CurrentTenantId);
         modelBuilder.Entity<Board>().HasQueryFilter(b => b.TenantId == CurrentTenantId);
+        modelBuilder.Entity<AiUsage>().HasQueryFilter(u => u.TenantId == CurrentTenantId);
     }
 
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)

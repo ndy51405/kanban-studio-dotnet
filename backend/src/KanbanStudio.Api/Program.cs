@@ -1,5 +1,6 @@
 using KanbanStudio.Api.Auth;
 using KanbanStudio.Api.Data;
+using KanbanStudio.Api.Limits;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using KanbanStudio.Api.Services;
 using KanbanStudio.Api.Tenancy;
@@ -9,7 +10,10 @@ using Microsoft.Extensions.FileProviders;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services
+builder.Services.Configure<AiLimitsOptions>(builder.Configuration.GetSection(AiLimitsOptions.SectionName));
+builder.Services.Configure<BoardLimitsOptions>(builder.Configuration.GetSection(BoardLimitsOptions.SectionName));
 builder.Services.AddHttpClient<IAIChatService, GeminiChatService>();
+builder.Services.AddScoped<IAiUsageService, AiUsageService>();
 builder.Services.AddKanbanDatabase(builder.Configuration);
 
 // Multi-tenancy: each request's tenant comes from its JWT; KanbanDbContext filters every query by it.

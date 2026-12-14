@@ -13,6 +13,7 @@ public class BoardConfiguration : IEntityTypeConfiguration<Board>
         e.Property(b => b.Id).HasColumnName("id");
         e.Property(b => b.TenantId).HasColumnName("tenant_id");
         e.Property(b => b.UpdatedAt).HasColumnName("updated_at");
+        e.Property(b => b.PreviousBoardJson).HasColumnName("previous_board_json").HasColumnType("jsonb");
         e.Property(b => b.BoardJson).HasColumnName("board_json").HasColumnType("jsonb").IsRequired();
 
         e.HasIndex(b => b.TenantId).IsUnique();

@@ -33,9 +33,41 @@ public class BoardRepository : IBoardRepository
         return true;
     }
 
+    public async Task<bool> UpdateFromAiAsync(BoardData boardData, CancellationToken ct = default)
+    {
+        var board = await _db.Boards.SingleOrDefaultAsync(ct);
+        if (board == null) return false;
+
+        board.PreviousBoardJson = board.BoardJson;
+        board.BoardJson = JsonSerializer.Serialize(boardData);
+        board.UpdatedAt = DateTimeOffset.UtcNow;
+        await _db.SaveChangesAsync(ct);
+        return true;
+    }
+
+    public async Task<BoardData?> UndoAiChangeAsync(CancellationToken ct = default)
+    {
+        var board = await _db.Boards.SingleOrDefaultAsync(ct);
+        if (board?.PreviousBoardJson is not { Length: > 0 } previous) return null;
+
+        board.BoardJson = previous;
+        board.PreviousBoardJson = null;
+        board.UpdatedAt = DateTimeOffset.UtcNow;
+        await _db.SaveChangesAsync(ct);
+        return JsonSerializer.Deserialize<BoardData>(previous);
+    }
+
     public async Task<BoardData?> ResetAsync(CancellationToken ct = default)
     {
+        var board = await _db.Boards.SingleOrDefaultAsync(ct);
+        if (board == null) return null;
+
+        // A reset is a fresh start: there is no AI change left to undo.
         var sample = BoardSeed.Create();
-        return await UpdateAsync(sample, ct) ? sample : null;
+        board.BoardJson = JsonSerializer.Serialize(sample);
+        board.PreviousBoardJson = null;
+        board.UpdatedAt = DateTimeOffset.UtcNow;
+        await _db.SaveChangesAsync(ct);
+        return sample;
     }
 }
