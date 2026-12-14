@@ -6,7 +6,7 @@ namespace KanbanStudio.Api.Auth;
 
 /// <summary>
 /// Limits for the endpoints a public deployment needs to protect: sign-in/registration (password guessing,
-/// sign-up spam) per client IP, and AI chat (Gemini cost) per tenant. Limits are per minute, per instance.
+/// sign-up spam) per client IP, and AI chat (Gemini cost) per tenant and per client IP. Limits are per minute, per instance.
 /// </summary>
 public static class RateLimits
 {
@@ -17,6 +17,7 @@ public static class RateLimits
     {
         var authPerMinute = configuration.GetValue("RateLimiting:AuthPerMinute", 10);
         var chatPerMinute = configuration.GetValue("RateLimiting:ChatPerMinute", 10);
+        var chatPerIpPerMinute = configuration.GetValue("AiLimits:ChatPerIpPerMinute", 30);
 
         services.AddRateLimiter(options =>
         {
@@ -34,6 +35,15 @@ public static class RateLimits
             options.AddPolicy(Chat, context => RateLimitPartition.GetFixedWindowLimiter(
                 context.User.GetTenantId()?.ToString() ?? context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => PerMinute(chatPerMinute)));
+
+            // The per-tenant "chat" policy cannot stop one client spreading requests over many accounts, so AI
+            // chat is also limited per client IP. The global limiter runs in addition to the endpoint policy.
+            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                HttpMethods.IsPost(context.Request.Method) && context.Request.Path.StartsWithSegments("/api/chat")
+                    ? RateLimitPartition.GetFixedWindowLimiter(
+                        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                        _ => PerMinute(chatPerIpPerMinute))
+                    : RateLimitPartition.GetNoLimiter(string.Empty));
         });
 
         // Cloud Run's front end appends the caller's address to X-Forwarded-For. Trusting only that last entry
