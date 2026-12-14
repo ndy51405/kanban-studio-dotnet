@@ -14,6 +14,7 @@ import { KanbanCardPreview } from "@/components/KanbanCardPreview";
 import { ChatSidebar } from "@/components/ChatSidebar";
 import { createId, initialData, moveCard, type BoardData } from "@/lib/kanban";
 import { fetchKanbanBoard, resetKanbanBoard, updateKanbanBoard } from "@/lib/api";
+import { MAX_CARDS } from "@/lib/limits";
 
 export interface KanbanBoardProps {
   user?: string;
@@ -60,7 +61,9 @@ export const KanbanBoard = ({
   const persistBoard = (newBoard: BoardData) => {
     updateKanbanBoard(newBoard).catch((err) => {
       console.error("Failed to persist board:", err);
-      setError("Failed to save changes to the server.");
+      // A 422 names the limit that was broken (e.g. a title too long), so show it.
+      const reason = err instanceof Error && err.message ? ` ${err.message}` : "";
+      setError(`Failed to save changes to the server.${reason}`);
     });
   };
 
@@ -125,7 +128,13 @@ export const KanbanBoard = ({
     });
   };
 
+  const cardLimitReached = Object.keys(board.cards).length >= MAX_CARDS;
+
   const handleAddCard = (columnId: string, title: string, details: string) => {
+    if (cardLimitReached) {
+      setError(`The board already has ${MAX_CARDS} cards, the most it can hold.`);
+      return;
+    }
     const id = createId("card");
     setBoard((prev) => {
       const updated = {
@@ -279,6 +288,7 @@ export const KanbanBoard = ({
                 onAddCard={handleAddCard}
                 onDeleteCard={handleDeleteCard}
                 onEditCard={handleEditCard}
+                cardLimitReached={cardLimitReached}
               />
             ))}
           </section>

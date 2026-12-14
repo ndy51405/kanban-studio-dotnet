@@ -1,18 +1,24 @@
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
+import { CharCounter } from "@/components/CharCounter";
+import { CARD_DETAILS_MAX, CARD_TITLE_MAX, MAX_CARDS } from "@/lib/limits";
 
 const initialFormState = { title: "", details: "" };
 
 type NewCardFormProps = {
   onAdd: (title: string, details: string) => void;
+  /** True when the board already holds MAX_CARDS cards: adding is blocked. */
+  cardLimitReached?: boolean;
 };
 
-export const NewCardForm = ({ onAdd }: NewCardFormProps) => {
+export const NewCardForm = ({ onAdd, cardLimitReached = false }: NewCardFormProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [formState, setFormState] = useState(initialFormState);
+  const titleCounterId = useId();
+  const detailsCounterId = useId();
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!formState.title.trim()) {
+    if (!formState.title.trim() || cardLimitReached) {
       return;
     }
     onAdd(formState.title.trim(), formState.details.trim());
@@ -20,32 +26,65 @@ export const NewCardForm = ({ onAdd }: NewCardFormProps) => {
     setIsOpen(false);
   };
 
+  if (cardLimitReached && !isOpen) {
+    return (
+      <p className="mt-4 rounded-2xl border border-dashed border-[var(--stroke)] px-3 py-2.5 text-center text-[10px] font-semibold uppercase tracking-wider text-[var(--gray-text)]">
+        Card limit reached ({MAX_CARDS} max)
+      </p>
+    );
+  }
+
   return (
     <div className="mt-4">
       {isOpen ? (
         <form onSubmit={handleSubmit} className="space-y-3">
-          <input
-            value={formState.title}
-            onChange={(event) =>
-              setFormState((prev) => ({ ...prev, title: event.target.value }))
-            }
-            placeholder="Card title"
-            className="w-full rounded-xl border border-[var(--stroke)] bg-white px-3 py-2 text-sm font-medium text-[var(--navy-dark)] outline-none transition focus:border-[var(--primary-blue)]"
-            required
-          />
-          <textarea
-            value={formState.details}
-            onChange={(event) =>
-              setFormState((prev) => ({ ...prev, details: event.target.value }))
-            }
-            placeholder="Details"
-            rows={3}
-            className="w-full resize-none rounded-xl border border-[var(--stroke)] bg-white px-3 py-2 text-sm text-[var(--gray-text)] outline-none transition focus:border-[var(--primary-blue)]"
-          />
+          <div className="space-y-1">
+            <input
+              value={formState.title}
+              onChange={(event) =>
+                setFormState((prev) => ({ ...prev, title: event.target.value }))
+              }
+              placeholder="Card title"
+              maxLength={CARD_TITLE_MAX}
+              aria-describedby={titleCounterId}
+              className="w-full rounded-xl border border-[var(--stroke)] bg-white px-3 py-2 text-sm font-medium text-[var(--navy-dark)] outline-none transition focus:border-[var(--primary-blue)]"
+              required
+            />
+            <CharCounter
+              id={titleCounterId}
+              length={formState.title.length}
+              max={CARD_TITLE_MAX}
+            />
+          </div>
+          <div className="space-y-1">
+            <textarea
+              value={formState.details}
+              onChange={(event) =>
+                setFormState((prev) => ({ ...prev, details: event.target.value }))
+              }
+              placeholder="Details"
+              rows={3}
+              maxLength={CARD_DETAILS_MAX}
+              aria-describedby={detailsCounterId}
+              className="w-full resize-none rounded-xl border border-[var(--stroke)] bg-white px-3 py-2 text-sm text-[var(--gray-text)] outline-none transition focus:border-[var(--primary-blue)]"
+            />
+            <CharCounter
+              id={detailsCounterId}
+              length={formState.details.length}
+              max={CARD_DETAILS_MAX}
+            />
+          </div>
+          {cardLimitReached ? (
+            <p role="alert" className="text-xs text-red-700">
+              The board already has {MAX_CARDS} cards, the most it can hold.
+              Delete a card before adding another.
+            </p>
+          ) : null}
           <div className="flex items-center gap-2">
             <button
               type="submit"
-              className="rounded-full bg-[var(--secondary-purple)] px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white transition hover:brightness-110"
+              disabled={cardLimitReached}
+              className="rounded-full bg-[var(--secondary-purple)] px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white transition hover:brightness-110 disabled:opacity-50"
             >
               Add card
             </button>

@@ -1,14 +1,29 @@
 import { vi } from "vitest";
 import {
+  ApiError,
+  ChatError,
+  fetchChatUsage,
   fetchKanbanBoard,
   loadSession,
   loginUser,
   saveSession,
   sendChatMessage,
+  undoAiBoardChange,
   UNAUTHORIZED_EVENT,
   updateKanbanBoard,
+  type ChatUsage,
 } from "./api";
 import { initialData } from "./kanban";
+
+const usage: ChatUsage = {
+  usedToday: 50,
+  dailyLimit: 50,
+  remainingToday: 0,
+  resetsAt: "2099-01-02T00:00:00Z",
+  messageMaxChars: 2000,
+  historyMaxMessages: 20,
+  historyMaxTotalChars: 10000,
+};
 
 describe("api client", () => {
   afterEach(() => {
@@ -131,6 +146,85 @@ describe("api client", () => {
       await expect(sendChatMessage({ message: "test" })).rejects.toThrow(
         "AI error"
       );
+    });
+
+    it("throws a ChatError carrying the usage from the error body", async () => {
+      vi.spyOn(global, "fetch").mockResolvedValueOnce({
+        ok: false,
+        status: 429,
+        json: async () => ({ detail: "Daily limit reached", usage }),
+      } as Response);
+
+      const error = await sendChatMessage({ message: "test" }).catch((e) => e);
+      expect(error).toBeInstanceOf(ChatError);
+      expect(error).toBeInstanceOf(ApiError);
+      expect(error.message).toBe("Daily limit reached");
+      expect(error.status).toBe(429);
+      expect(error.usage).toEqual(usage);
+    });
+
+    it("throws a ChatError without usage when the body has none", async () => {
+      vi.spyOn(global, "fetch").mockResolvedValueOnce({
+        ok: false,
+        status: 429,
+        json: async () => ({ detail: "Too many requests" }),
+      } as Response);
+
+      const error = await sendChatMessage({ message: "test" }).catch((e) => e);
+      expect(error).toBeInstanceOf(ChatError);
+      expect(error.usage).toBeUndefined();
+    });
+  });
+
+  describe("fetchChatUsage", () => {
+    it("returns the usage", async () => {
+      vi.spyOn(global, "fetch").mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => usage,
+      } as Response);
+
+      await expect(fetchChatUsage()).resolves.toEqual(usage);
+      expect(global.fetch).toHaveBeenCalledWith("/api/chat/usage", expect.anything());
+    });
+
+    it("throws on failure", async () => {
+      vi.spyOn(global, "fetch").mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+        json: async () => ({ detail: "Usage unavailable" }),
+      } as Response);
+
+      await expect(fetchChatUsage()).rejects.toThrow("Usage unavailable");
+    });
+  });
+
+  describe("undoAiBoardChange", () => {
+    it("posts to undo-ai and returns the restored board", async () => {
+      vi.spyOn(global, "fetch").mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => initialData,
+      } as Response);
+
+      await expect(undoAiBoardChange()).resolves.toEqual(initialData);
+      expect(global.fetch).toHaveBeenCalledWith(
+        "/api/kanban/undo-ai",
+        expect.objectContaining({ method: "POST" })
+      );
+    });
+
+    it("throws an ApiError with status 404 when there is nothing to undo", async () => {
+      vi.spyOn(global, "fetch").mockResolvedValueOnce({
+        ok: false,
+        status: 404,
+        json: async () => ({ detail: "Nothing to undo" }),
+      } as Response);
+
+      const error = await undoAiBoardChange().catch((e) => e);
+      expect(error).toBeInstanceOf(ApiError);
+      expect(error.status).toBe(404);
+      expect(error.message).toBe("Nothing to undo");
     });
   });
 });

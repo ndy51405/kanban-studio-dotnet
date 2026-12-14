@@ -22,6 +22,37 @@ namespace KanbanStudio.Api.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("KanbanStudio.Api.Data.Entities.AiUsage", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("Count")
+                        .HasColumnType("integer")
+                        .HasColumnName("count");
+
+                    b.Property<long>("TenantId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateOnly>("UsageDate")
+                        .HasColumnType("date")
+                        .HasColumnName("usage_date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsageDate");
+
+                    b.HasIndex("TenantId", "UsageDate")
+                        .IsUnique();
+
+                    b.ToTable("ai_usage", (string)null);
+                });
+
             modelBuilder.Entity("KanbanStudio.Api.Data.Entities.Board", b =>
                 {
                     b.Property<long>("Id")
@@ -35,6 +66,10 @@ namespace KanbanStudio.Api.Data.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("board_json");
+
+                    b.Property<string>("PreviousBoardJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("previous_board_json");
 
                     b.Property<long>("TenantId")
                         .HasColumnType("bigint")
@@ -110,6 +145,17 @@ namespace KanbanStudio.Api.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("users", (string)null);
+                });
+
+            modelBuilder.Entity("KanbanStudio.Api.Data.Entities.AiUsage", b =>
+                {
+                    b.HasOne("KanbanStudio.Api.Data.Entities.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tenant");
                 });
 
             modelBuilder.Entity("KanbanStudio.Api.Data.Entities.Board", b =>

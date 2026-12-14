@@ -33,6 +33,11 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
     /// <summary>Per-minute limits; high by default so ordinary tests never hit them.</summary>
     public int AuthPerMinute { get; init; } = 1000;
     public int ChatPerMinute { get; init; } = 1000;
+    public int ChatPerIpPerMinute { get; init; } = 1000;
+
+    /// <summary>Daily AI quotas; high by default so ordinary tests never hit them.</summary>
+    public int AiDailyPerTenant { get; init; } = 1000;
+    public int AiDailyGlobal { get; init; } = 100000;
 
     /// <summary>A database of its own for each factory; the app's migrations create it on startup.</summary>
     public string ConnectionString { get; } = TestPostgres.ConnectionStringFor($"test_{Guid.NewGuid():N}");
@@ -42,6 +47,9 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:Default", ConnectionString);
         builder.UseSetting("RateLimiting:AuthPerMinute", AuthPerMinute.ToString());
         builder.UseSetting("RateLimiting:ChatPerMinute", ChatPerMinute.ToString());
+        builder.UseSetting("AiLimits:ChatPerIpPerMinute", ChatPerIpPerMinute.ToString());
+        builder.UseSetting("AiLimits:DailyPerTenant", AiDailyPerTenant.ToString());
+        builder.UseSetting("AiLimits:DailyGlobal", AiDailyGlobal.ToString());
 
         builder.ConfigureServices(services =>
         {

@@ -2,7 +2,8 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import { KanbanBoard } from "@/components/KanbanBoard";
-import { initialData } from "@/lib/kanban";
+import { initialData, type BoardData } from "@/lib/kanban";
+import { CARD_DETAILS_MAX, CARD_TITLE_MAX, COLUMN_TITLE_MAX, MAX_CARDS } from "@/lib/limits";
 
 const getFirstColumn = () => screen.getAllByTestId(/column-/i)[0];
 
@@ -191,5 +192,105 @@ describe("KanbanBoard reset", () => {
     await userEvent.click(screen.getByRole("button", { name: /reset to sample/i }));
 
     expect(global.fetch).not.toHaveBeenCalledWith("/api/kanban/reset", expect.anything());
+  });
+});
+
+describe("KanbanBoard limits", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const mockApi = (board: BoardData, putResponse?: { status: number; detail: string }) =>
+    vi.spyOn(global, "fetch").mockImplementation(async (_url, init) => {
+      if (init?.method === "PUT" && putResponse) {
+        return {
+          ok: false,
+          status: putResponse.status,
+          json: async () => ({ detail: putResponse.detail }),
+        } as Response;
+      }
+      return { ok: true, status: 200, json: async () => board } as Response;
+    });
+
+  it("limits the new card fields and shows their counters", async () => {
+    mockApi(initialData);
+    render(<KanbanBoard />);
+    await screen.findAllByTestId(/column-/i);
+    const column = getFirstColumn();
+    await userEvent.click(within(column).getByRole("button", { name: /add a card/i }));
+
+    const title = within(column).getByPlaceholderText(/card title/i);
+    const details = within(column).getByPlaceholderText(/details/i);
+    expect(title).toHaveAttribute("maxLength", String(CARD_TITLE_MAX));
+    expect(details).toHaveAttribute("maxLength", String(CARD_DETAILS_MAX));
+
+    await userEvent.type(title, "Hello");
+    expect(within(column).getByText(`5 / ${CARD_TITLE_MAX}`)).toBeInTheDocument();
+    expect(within(column).getByText(`0 / ${CARD_DETAILS_MAX}`)).toBeInTheDocument();
+  });
+
+  it("limits the edited card fields and the column title", async () => {
+    mockApi(initialData);
+    render(<KanbanBoard />);
+    await screen.findAllByTestId(/column-/i);
+
+    expect(within(getFirstColumn()).getByLabelText("Column title")).toHaveAttribute(
+      "maxLength",
+      String(COLUMN_TITLE_MAX)
+    );
+
+    const card = screen.getByTestId("card-card-1");
+    await userEvent.click(
+      within(card).getByRole("button", { name: /edit align roadmap themes/i })
+    );
+    expect(within(card).getByLabelText("Edit card title")).toHaveAttribute(
+      "maxLength",
+      String(CARD_TITLE_MAX)
+    );
+    expect(within(card).getByLabelText("Edit card details")).toHaveAttribute(
+      "maxLength",
+      String(CARD_DETAILS_MAX)
+    );
+    expect(
+      within(card).getByText(`${"Align roadmap themes".length} / ${CARD_TITLE_MAX}`)
+    ).toBeInTheDocument();
+  });
+
+  it("blocks adding a card when the board is full", async () => {
+    const cards = Object.fromEntries(
+      Array.from({ length: MAX_CARDS }, (_, i) => [
+        `card-${i}`,
+        { id: `card-${i}`, title: `Card ${i}`, details: "" },
+      ])
+    );
+    const fullBoard: BoardData = {
+      columns: [
+        { id: "col-a", title: "A", cardIds: Object.keys(cards) },
+        { id: "col-b", title: "B", cardIds: [] },
+      ],
+      cards,
+    };
+    mockApi(fullBoard);
+    render(<KanbanBoard />);
+    await screen.findAllByTestId(/column-/i);
+
+    expect(screen.queryByRole("button", { name: /add a card/i })).not.toBeInTheDocument();
+    expect(screen.getAllByText(`Card limit reached (${MAX_CARDS} max)`)).toHaveLength(2);
+  });
+
+  it("shows the server's reason when a save is rejected", async () => {
+    mockApi(initialData, { status: 422, detail: "A board can have at most 200 cards." });
+    render(<KanbanBoard />);
+    await screen.findAllByTestId(/column-/i);
+
+    await userEvent.click(
+      within(screen.getByTestId("card-card-1")).getByRole("button", {
+        name: /delete align roadmap themes/i,
+      })
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Failed to save changes to the server. A board can have at most 200 cards."
+    );
   });
 });
