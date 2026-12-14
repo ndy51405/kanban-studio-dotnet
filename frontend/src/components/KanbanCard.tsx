@@ -1,8 +1,10 @@
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import clsx from "clsx";
 import type { Card } from "@/lib/kanban";
+import { CharCounter } from "@/components/CharCounter";
+import { CARD_DETAILS_MAX, CARD_TITLE_MAX } from "@/lib/limits";
 
 type KanbanCardProps = {
   card: Card;
@@ -14,6 +16,8 @@ export const KanbanCard = ({ card, onDelete, onEdit }: KanbanCardProps) => {
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState(card.title);
   const [details, setDetails] = useState(card.details);
+  const titleCounterId = useId();
+  const detailsCounterId = useId();
 
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: card.id, disabled: isEditing });
@@ -54,20 +58,34 @@ export const KanbanCard = ({ card, onDelete, onEdit }: KanbanCardProps) => {
     >
       {isEditing ? (
         <form onSubmit={handleSubmit} className="space-y-3">
-          <input
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            aria-label="Edit card title"
-            className="w-full rounded-xl border border-[var(--stroke)] bg-white px-3 py-2 text-sm font-medium text-[var(--navy-dark)] outline-none transition focus:border-[var(--primary-blue)]"
-            required
-          />
-          <textarea
-            value={details}
-            onChange={(event) => setDetails(event.target.value)}
-            aria-label="Edit card details"
-            rows={3}
-            className="w-full resize-none rounded-xl border border-[var(--stroke)] bg-white px-3 py-2 text-sm text-[var(--gray-text)] outline-none transition focus:border-[var(--primary-blue)]"
-          />
+          <div className="space-y-1">
+            <input
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              aria-label="Edit card title"
+              aria-describedby={titleCounterId}
+              maxLength={CARD_TITLE_MAX}
+              className="w-full rounded-xl border border-[var(--stroke)] bg-white px-3 py-2 text-sm font-medium text-[var(--navy-dark)] outline-none transition focus:border-[var(--primary-blue)]"
+              required
+            />
+            <CharCounter id={titleCounterId} length={title.length} max={CARD_TITLE_MAX} />
+          </div>
+          <div className="space-y-1">
+            <textarea
+              value={details}
+              onChange={(event) => setDetails(event.target.value)}
+              aria-label="Edit card details"
+              aria-describedby={detailsCounterId}
+              maxLength={CARD_DETAILS_MAX}
+              rows={3}
+              className="w-full resize-none rounded-xl border border-[var(--stroke)] bg-white px-3 py-2 text-sm text-[var(--gray-text)] outline-none transition focus:border-[var(--primary-blue)]"
+            />
+            <CharCounter
+              id={detailsCounterId}
+              length={details.length}
+              max={CARD_DETAILS_MAX}
+            />
+          </div>
           <div className="flex items-center gap-2">
             <button
               type="submit"

@@ -41,9 +41,20 @@ export function clearSession() {
   window.localStorage.removeItem(SESSION_STORAGE_KEY);
 }
 
-async function errorFrom(res: Response, fallback: string): Promise<Error> {
+/** An error response from the API; `status` is the HTTP status code. */
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+async function errorFrom(res: Response, fallback: string): Promise<ApiError> {
   const errorData = await res.json().catch(() => ({}));
-  return new Error(errorData.detail || fallback);
+  return new ApiError(errorData.detail || fallback, res.status);
 }
 
 /** fetch for protected endpoints: adds the Bearer token and signs out on 401. */
@@ -123,9 +134,43 @@ export interface AIChatRequest {
   history?: ChatMessage[];
 }
 
+/** The signed-in tenant's AI chat quota and the chat limits (GET /api/chat/usage). */
+export interface ChatUsage {
+  usedToday: number;
+  dailyLimit: number;
+  remainingToday: number;
+  /** ISO timestamp of the next UTC midnight, when the daily quota resets. */
+  resetsAt: string;
+  messageMaxChars: number;
+  historyMaxMessages: number;
+  historyMaxTotalChars: number;
+}
+
 export interface AIChatResponse {
   reply: string;
   board?: BoardData | null;
+  /** A non-error note, e.g. the AI's board change was invalid and not saved. */
+  notice?: string | null;
+  usage?: ChatUsage | null;
+}
+
+/** A failed chat request; `usage` is set when the server reported the quota (daily quota 429, 500). */
+export class ChatError extends ApiError {
+  readonly usage?: ChatUsage;
+
+  constructor(message: string, status: number, usage?: ChatUsage) {
+    super(message, status);
+    this.name = "ChatError";
+    this.usage = usage;
+  }
+}
+
+export async function fetchChatUsage(): Promise<ChatUsage> {
+  const res = await authFetch("/api/chat/usage");
+  if (!res.ok) {
+    throw await errorFrom(res, "Failed to load AI usage");
+  }
+  return res.json();
 }
 
 export async function sendChatMessage(
@@ -138,7 +183,12 @@ export async function sendChatMessage(
   });
 
   if (!res.ok) {
-    throw await errorFrom(res, "Failed to communicate with AI");
+    const errorData = await res.json().catch(() => ({}));
+    throw new ChatError(
+      errorData.detail || "Failed to communicate with AI",
+      res.status,
+      errorData.usage ?? undefined
+    );
   }
 
   return res.json();
@@ -149,6 +199,18 @@ export async function resetKanbanBoard(): Promise<BoardData> {
   const res = await authFetch("/api/kanban/reset", { method: "POST" });
   if (!res.ok) {
     throw await errorFrom(res, "Failed to reset the board");
+  }
+  return res.json();
+}
+
+/**
+ * Restores the board as it was before the last AI change and returns it.
+ * Only one level is kept; throws an ApiError with status 404 when there is nothing to undo.
+ */
+export async function undoAiBoardChange(): Promise<BoardData> {
+  const res = await authFetch("/api/kanban/undo-ai", { method: "POST" });
+  if (!res.ok) {
+    throw await errorFrom(res, "There is no AI change to undo.");
   }
   return res.json();
 }

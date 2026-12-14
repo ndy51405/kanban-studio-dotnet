@@ -1,9 +1,12 @@
+import { useId } from "react";
 import clsx from "clsx";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import type { Card, Column } from "@/lib/kanban";
 import { KanbanCard } from "@/components/KanbanCard";
 import { NewCardForm } from "@/components/NewCardForm";
+import { CharCounter } from "@/components/CharCounter";
+import { COLUMN_TITLE_MAX } from "@/lib/limits";
 
 type KanbanColumnProps = {
   column: Column;
@@ -12,6 +15,8 @@ type KanbanColumnProps = {
   onAddCard: (columnId: string, title: string, details: string) => void;
   onDeleteCard: (columnId: string, cardId: string) => void;
   onEditCard: (cardId: string, title: string, details: string) => void;
+  /** True when the board already holds the most cards it may: adding is blocked. */
+  cardLimitReached?: boolean;
 };
 
 export const KanbanColumn = ({
@@ -21,8 +26,10 @@ export const KanbanColumn = ({
   onAddCard,
   onDeleteCard,
   onEditCard,
+  cardLimitReached = false,
 }: KanbanColumnProps) => {
   const { setNodeRef, isOver } = useDroppable({ id: column.id });
+  const titleCounterId = useId();
 
   return (
     <section
@@ -34,7 +41,7 @@ export const KanbanColumn = ({
       data-testid={`column-${column.id}`}
     >
       <div className="flex items-start justify-between gap-3">
-        <div className="w-full">
+        <div className="group/title w-full">
           <div className="flex items-center gap-3">
             <div className="h-2 w-10 rounded-full bg-[var(--accent-yellow)]" />
             <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gray-text)]">
@@ -44,8 +51,17 @@ export const KanbanColumn = ({
           <input
             value={column.title}
             onChange={(event) => onRename(column.id, event.target.value)}
+            maxLength={COLUMN_TITLE_MAX}
+            aria-describedby={titleCounterId}
             className="mt-3 w-full bg-transparent font-display text-lg font-semibold text-[var(--navy-dark)] outline-none"
             aria-label="Column title"
+          />
+          {/* Only visible while the title is being edited, to keep the header quiet otherwise. */}
+          <CharCounter
+            id={titleCounterId}
+            length={column.title.length}
+            max={COLUMN_TITLE_MAX}
+            className="opacity-0 transition-opacity group-focus-within/title:opacity-100"
           />
         </div>
       </div>
@@ -68,6 +84,7 @@ export const KanbanColumn = ({
       </div>
       <NewCardForm
         onAdd={(title, details) => onAddCard(column.id, title, details)}
+        cardLimitReached={cardLimitReached}
       />
     </section>
   );
