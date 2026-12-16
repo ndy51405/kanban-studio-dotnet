@@ -1,0 +1,110 @@
+/*
+ * FOREST — layered woodland. Pine floor, moss columns, birch-bark cards, a bark-brown canopy bar.
+ * Greens get deeper the further back they sit; brown carries the ink and the wood.
+ */
+@font-face {
+  font-family: "Alegreya Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/alegreya-sans-500-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Alegreya Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/alegreya-sans-700-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+[data-theme="forest"] {
+  --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, "PingFang TC",
+    "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+  --font-display: "Alegreya Sans", var(--font-body);
+
+  --bg: #1c3125;                 /* pine floor, the deepest green */
+  --nav: #3b2a1d;                /* bark */
+  --on-nav: #f3ecdc;             /* 11.6:1 on --nav */
+
+  --ink: #33241a;                /* bark-brown ink, 13.5:1 on --card */
+  --ink-muted: #5c4733;          /* 7.9:1 on --card */
+  --line: rgba(51, 36, 26, 0.14);
+  --line-strong: rgba(51, 36, 26, 0.26);
+
+  --panel: #ecefdf;              /* lichen */
+  --card: #f7f4e8;               /* birch bark */
+  --field: #e6e7d4;
+
+  --column: #2c4a35;             /* moss, one layer up from the floor */
+  --on-column: #eef3e6;          /* 8.7:1 on --column */
+  --on-column-muted: #bccfb7;    /* 6.0:1 on --column */
+  --column-line: rgba(238, 243, 230, 0.16);
+  --column-action: #cfe5a8;      /* fern, 7.2:1 on --column */
+
+  --accent: #2e683d;             /* forest green, birch text 6.0:1 */
+  --accent-ink: #f7f4e8;
+  --link: #2e683d;               /* 6.0:1 on --card */
+  --marker: #86b45e;             /* fern leaf; decoration only */
+  --focus: #2e683d;
+
+  --danger-bg: #f6e3dc;
+  --danger-line: #e2b3a3;
+  --danger-ink: #93301b;
+
+  --shadow-panel: 0 1px 0 rgba(255, 255, 240, 0.35) inset, 0 18px 36px -18px rgba(5, 15, 9, 0.7);
+  --shadow-card: 0 1px 1px rgba(30, 20, 12, 0.18), 0 8px 16px -10px rgba(5, 15, 9, 0.55);
+  --shadow-card-hover: 0 2px 3px rgba(30, 20, 12, 0.2), 0 14px 24px -12px rgba(5, 15, 9, 0.65);
+  --shadow-pop: 0 20px 40px -14px rgba(5, 15, 9, 0.7);
+
+  --radius-panel: 18px;
+  --radius-column: 14px;
+  --radius-card: 12px;
+  --radius-control: 10px;
+  --radius-small: 8px;
+  color-scheme: light;
+}
+
+[data-theme="forest"] body { background-color: var(--bg); }
+[data-theme="forest"] .nav { backdrop-filter: none; border-bottom-color: rgba(0, 0, 0, 0.25); }
+[data-theme="forest"] .login-card,
+[data-theme="forest"] .board-head { backdrop-filter: none; }
+[data-theme="forest"] .panel { border-color: rgba(51, 36, 26, 0.18); }
+
+/* Columns are moss beds: a faint lighter canopy at the top, darker toward the floor. */
+[data-theme="forest"] .column {
+  background-image: linear-gradient(180deg, rgba(238, 243, 230, 0.06), rgba(0, 0, 0, 0.08));
+  box-shadow: inset 0 1px 0 rgba(238, 243, 230, 0.08), 0 18px 32px -20px rgba(5, 15, 9, 0.8);
+}
+
+/* Cards are leaves of birch bark: one corner rounder than the rest, faint bark grain. */
+[data-theme="forest"] .card {
+  border-radius: 14px 4px 14px 4px; border-color: rgba(51, 36, 26, 0.10);
+  background-image: repeating-linear-gradient(0deg, rgba(92, 71, 51, 0.035) 0 1px, transparent 1px 7px);
+}
+[data-theme="forest"] .card:hover { border-color: rgba(46, 104, 61, 0.45); }
+[data-theme="forest"] .msg.user { border-radius: 14px 4px 14px 14px; }
+[data-theme="forest"] .msg.ai { border-radius: 4px 14px 14px 14px; background: var(--card); }
+
+/* Markers are leaves: two overlapping fern leaves. */
+[data-theme="forest"] .col-marker {
+  position: relative; width: 18px; height: 18px; border-radius: 0 100% 0 100%;
+  background: linear-gradient(135deg, #a7cf7b, var(--marker) 55%, #5f8f40);
+}
+[data-theme="forest"] .col-marker::after {
+  content: ""; position: absolute; left: 12px; top: 5px; width: 12px; height: 12px; border-radius: 0 100% 0 100%;
+  background: #4f7f36; transform: rotate(40deg);
+}
+[data-theme="forest"] .brand-mark,
+[data-theme="forest"] .dot { border-radius: 0 100% 0 100%; background: var(--marker); }
+[data-theme="forest"] .brand-mark { width: 14px; height: 14px; }
+[data-theme="forest"] .chat { background: var(--panel); }
+[data-theme="forest"] .quota { background: #e1e5cf; }
+
+/* A layered tree line along the bottom: far ridges paler, near pines darker. */
+[data-theme="forest"] .deco-a { left: 0; right: 0; bottom: 0; height: min(34vh, 300px);
+  background-image: url("./assets/forest-treeline.svg"); background-size: auto 100%; background-repeat: repeat-x; background-position: bottom left; }
+[data-theme="forest"] .deco-b { right: 6%; top: 84px; width: 140px; aspect-ratio: 1;
+  background-image: url("./assets/forest-leaves.svg"); opacity: .9; }
+@media (max-width: 720px) { [data-theme="forest"] .deco-b { display: none; } }
