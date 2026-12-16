@@ -53,7 +53,7 @@ flowchart LR
 | P3 | 前端品質 | ❌ | 見 4.6 |
 | P3 | CI/CD 與多環境 | 🟡 | 已自動部署；缺 E2E、安全掃描、staging、canary，見 4.7 |
 | P3 | 基礎建設即程式碼 | ✅ | 單一環境；CI 尚未跑 `terraform plan` |
-| — | 主題、多語系、訪客登入 | 🟡 | PR 1～5 完成（架構與四個主題），剩 PR 6 訪客登入，見 4.8 |
+| — | 主題、多語系、訪客登入 | ✅ | PR 1～6 都已完成，見 4.8 |
 
 ---
 
@@ -247,17 +247,17 @@ flowchart LR
 
 #### PR 6：訪客登入（ADR 0005）
 
-- [ ] 後端：
+- [x] 後端：
   - `Users` 加 `IsGuest` 欄位（migration）。
   - 新增 `POST /api/auth/guest`（帶 `locale`）：建立 Tenant、User 和 Sample Board。名稱是 `guest-` 加 8 個隨機字元，撞名時重新產生。
   - JWT 加上 `guest` claim。
   - 拒絕 Guest 用密碼登入。
-- [ ] 新增 `POST /api/auth/upgrade`：只有 Guest 可以呼叫。設定使用者名稱和密碼後，同一列資料轉成正式帳號，並重新發 token。名稱被用掉時回 409。
-- [ ] 防止濫用：
+- [x] 新增 `POST /api/auth/upgrade`：只有 Guest 可以呼叫。設定使用者名稱和密碼後，同一列資料轉成正式帳號，並重新發 token。名稱被用掉時回 409。
+- [x] 防止濫用：
   - 沿用 `auth` 速率限制。
   - 每個 IP 每天最多建立 20 個訪客（記憶體計數）。
   - Guest 的 AI 每日額度是 10 次（`AiLimits:DailyPerGuestTenant`）。
-- [ ] 前端：
+- [x] 前端：
   - 登入頁加上「以訪客身分試用」按鈕。
   - 使用者選單裡的「儲存為正式帳號」會開啟升級表單。
   - Guest 登出前要先確認。
