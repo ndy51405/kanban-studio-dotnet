@@ -1,12 +1,19 @@
 # CI on every pull request to main; CI + deploy to Cloud Run when main changes (PR merged).
+# A change that touches only docs/ or Markdown files runs nothing: neither goes into the image.
 # GCP auth uses Workload Identity Federation (no JSON keys). Setup: docs/CICD.md
 name: CI/CD
 
 on:
   pull_request:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
   workflow_dispatch:
 
 permissions:

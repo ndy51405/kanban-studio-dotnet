@@ -14,6 +14,7 @@ flowchart LR
     Merge["合併進 main"] --> CI2["CI<br/>backend / frontend"] --> Build["docker build & push<br/>Artifact Registry"] --> Deploy["gcloud run deploy"]
 ```
 
+- **只改文件不觸發**：PR 或 push 如果只動到 `docs/**` 或 `*.md`，整個 workflow 不會跑，也不會重新部署（這些檔案不會進映像檔）。要強制部署，就從 Actions 頁面手動執行。如果之後在 ruleset 加了「必要的 status check」，只改文件的 PR 會因為等不到 check 而卡住，到時要改成在 job 裡判斷路徑。
 - **不用金鑰檔**：GitHub Actions 透過 Workload Identity Federation（WIF）換取 GCP 短期憑證，GitHub 上不需要存任何 secret。
 - **只換映像檔**：部署只指定新的映像檔，secret、Cloud SQL 連線、IAP、擴展設定都沿用上一版。要改這些設定時，照 [DEPLOY_GCP_LOG.md](DEPLOY_GCP_LOG.md) 第 6 段手動部署一次。
 - **映像檔標籤**是完整的 commit SHA，Cloud Run 的 revision 可以直接對應到 commit。
