@@ -14,6 +14,9 @@ export const en = {
   "nav.account": "Account menu for {name}",
   "nav.signedInAs": "Signed in as",
   "nav.logOut": "Log out",
+  "nav.guest": "Guest",
+  "nav.guestHint": "Only this browser can open this board until you save it as an account.",
+  "nav.saveAccount": "Save as account",
 
   // Themes
   "theme.default": "Default",
@@ -44,6 +47,23 @@ export const en = {
   "login.signInLink": "Sign in",
   "login.signInFailed": "Invalid username or password",
   "login.registerFailed": "Could not create the account",
+  "login.or": "or",
+  "login.guest": "Try it as a guest",
+  "login.guestSub": "No sign-up. You get your own sample board right away.",
+  "login.guestStarting": "Preparing your board...",
+  "login.guestFailed": "Could not start a guest session",
+
+  // Guest: save as account, and leaving
+  "guest.saveTitle": "Save as account",
+  "guest.saveLede": "Choose a username and password. Your board stays exactly as it is.",
+  "guest.save": "Save account",
+  "guest.saving": "Saving...",
+  "guest.saveFailed": "Could not save the account",
+  "guest.cancel": "Cancel",
+  "guest.leaveTitle": "Log out of the guest board?",
+  "guest.leaveLede": "After you log out nobody can open this board again, not even you. Save it as an account first to keep it.",
+  "guest.leaveSave": "Save as account",
+  "guest.leaveAnyway": "Log out anyway",
 
   // Board
   "board.loading": "Loading board...",

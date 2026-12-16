@@ -13,6 +13,9 @@ export const zhTW: Messages = {
   "nav.account": "{name} 的帳號選單",
   "nav.signedInAs": "目前登入",
   "nav.logOut": "登出",
+  "nav.guest": "訪客",
+  "nav.guestHint": "儲存為正式帳號之前，只有這個瀏覽器打得開這張看板。",
+  "nav.saveAccount": "儲存為正式帳號",
 
   // Themes
   "theme.default": "預設",
@@ -43,6 +46,23 @@ export const zhTW: Messages = {
   "login.signInLink": "登入",
   "login.signInFailed": "帳號或密碼錯誤",
   "login.registerFailed": "無法建立帳號",
+  "login.or": "或",
+  "login.guest": "以訪客身分試用",
+  "login.guestSub": "不用註冊，馬上拿到一張自己的範例看板。",
+  "login.guestStarting": "正在準備你的看板…",
+  "login.guestFailed": "無法以訪客身分進入",
+
+  // 訪客：儲存為正式帳號、登出
+  "guest.saveTitle": "儲存為正式帳號",
+  "guest.saveLede": "設定使用者名稱和密碼，看板會原封不動地保留。",
+  "guest.save": "儲存帳號",
+  "guest.saving": "儲存中…",
+  "guest.saveFailed": "無法儲存帳號",
+  "guest.cancel": "取消",
+  "guest.leaveTitle": "要登出訪客看板嗎？",
+  "guest.leaveLede": "登出之後，沒有人能再打開這張看板，包括你自己。想保留的話，請先儲存為正式帳號。",
+  "guest.leaveSave": "儲存為正式帳號",
+  "guest.leaveAnyway": "仍要登出",
 
   // Board
   "board.loading": "載入看板中…",
