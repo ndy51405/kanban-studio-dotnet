@@ -14,6 +14,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         e.Property(u => u.TenantId).HasColumnName("tenant_id");
         e.Property(u => u.Username).HasColumnName("username").IsRequired();
         e.Property(u => u.PasswordHash).HasColumnName("password_hash").IsRequired();
+        e.Property(u => u.IsGuest).HasColumnName("is_guest").HasDefaultValue(false);
         e.Property(u => u.CreatedAt).HasColumnName("created_at");
         e.Property(u => u.Theme).HasColumnName("theme").HasMaxLength(32);
         e.Property(u => u.Locale).HasColumnName("locale").HasMaxLength(8);

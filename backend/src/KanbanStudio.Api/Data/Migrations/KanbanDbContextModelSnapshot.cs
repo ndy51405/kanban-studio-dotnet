@@ -123,6 +123,12 @@ namespace KanbanStudio.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<bool>("IsGuest")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_guest");
+
                     b.Property<string>("Locale")
                         .HasMaxLength(8)
                         .HasColumnType("character varying(8)")

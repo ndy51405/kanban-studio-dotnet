@@ -9,7 +9,8 @@ public static class TenantProvisioning
     /// Adds a new tenant with its first user and a board seeded with the sample data in <paramref name="locale"/>
     /// (English when it is missing or unknown). The caller saves the changes.
     /// </summary>
-    public static User AddTenantWithOwner(KanbanDbContext db, string username, string passwordHash, string? locale = null)
+    public static User AddTenantWithOwner(
+        KanbanDbContext db, string username, string passwordHash, string? locale = null, bool isGuest = false)
     {
         var now = DateTimeOffset.UtcNow;
         var tenant = new Tenant
@@ -26,6 +27,7 @@ public static class TenantProvisioning
         {
             Username = username,
             PasswordHash = passwordHash,
+            IsGuest = isGuest,
             CreatedAt = now,
             Tenant = tenant,
         };

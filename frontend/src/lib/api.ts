@@ -17,6 +17,8 @@ export interface Session {
   username: string;
   token: string;
   expiresAt: string;
+  /** A Guest: no password yet, can save the board as an account (docs/adr/0005). Absent in older sessions. */
+  isGuest?: boolean;
   /** The user's saved Theme and Locale at sign-in; each is null when never chosen. */
   preferences?: ServerPreferences;
 }
@@ -106,6 +108,36 @@ export async function registerUser(payload: RegisterPayload): Promise<Session> {
 
   if (!res.ok) {
     throw await errorFrom(res, "Could not create the account");
+  }
+
+  return res.json();
+}
+
+/** Starts a Guest session with its own Sample Board, written in `locale` (docs/adr/0005). */
+export async function startGuest(locale: Locale): Promise<Session> {
+  const res = await fetch("/api/auth/guest", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ locale }),
+  });
+
+  if (!res.ok) {
+    throw await errorFrom(res, "Could not start a guest session");
+  }
+
+  return res.json();
+}
+
+/** Turns the signed-in Guest into a Registered User with this name and password; returns the new session. */
+export async function upgradeGuest(payload: LoginPayload): Promise<Session> {
+  const res = await authFetch("/api/auth/upgrade", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    throw await errorFrom(res, "Could not save the account");
   }
 
   return res.json();

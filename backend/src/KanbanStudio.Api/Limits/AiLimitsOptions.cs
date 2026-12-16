@@ -20,6 +20,9 @@ public class AiLimitsOptions
     /// <summary>AI chat requests each tenant may make per UTC day.</summary>
     public int DailyPerTenant { get; set; } = 50;
 
+    /// <summary>AI chat requests a Guest's tenant may make per UTC day, in place of DailyPerTenant (docs/adr/0005).</summary>
+    public int DailyPerGuestTenant { get; set; } = 10;
+
     /// <summary>AI chat requests the whole site may make per UTC day, across all tenants.</summary>
     public int DailyGlobal { get; set; } = 1000;
 

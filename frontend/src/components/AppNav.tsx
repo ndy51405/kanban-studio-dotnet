@@ -7,6 +7,9 @@ import { THEMES, findTheme, type ThemeDefinition } from "@/themes/registry";
 export interface AppNavProps {
   /** The signed-in user's name; no user menu when absent (the sign-in page). */
   username?: string;
+  /** A Guest: the menu shows "Guest" instead of the generated name, and offers to save the board as an account. */
+  isGuest?: boolean;
+  onSaveAccount?: () => void;
   onLogout?: () => void;
 }
 
@@ -160,11 +163,13 @@ function ThemeMenu() {
   );
 }
 
-function UserMenu({ username, onLogout }: { username: string; onLogout?: () => void }) {
+function UserMenu({ username, isGuest, onSaveAccount, onLogout }: Omit<AppNavProps, "username"> & { username: string }) {
   const { t } = usePreferences();
+  // Being a Guest is the flag, never the generated guest-xxxxxxxx name (docs/adr/0005).
+  const shownName = isGuest ? t("nav.guest") : username;
   return (
     <Popover
-      label={t("nav.account", { name: username })}
+      label={t("nav.account", { name: shownName })}
       trigger={({ open, toggle, menuId }) => (
         <button
           type="button"
@@ -172,13 +177,13 @@ function UserMenu({ username, onLogout }: { username: string; onLogout?: () => v
           aria-haspopup="menu"
           aria-expanded={open}
           aria-controls={open ? menuId : undefined}
-          aria-label={t("nav.account", { name: username })}
+          aria-label={t("nav.account", { name: shownName })}
           onClick={toggle}
         >
           <span className="avatar grid h-6 w-6 place-items-center rounded-full bg-(--accent) text-xs font-bold text-(--accent-ink)" aria-hidden="true">
-            {username.slice(0, 1).toUpperCase()}
+            {shownName.slice(0, 1).toUpperCase()}
           </span>
-          <span className="max-w-[9em] truncate">{username}</span>
+          <span className="max-w-[9em] truncate">{shownName}</span>
           <Chevron />
         </button>
       )}
@@ -186,9 +191,34 @@ function UserMenu({ username, onLogout }: { username: string; onLogout?: () => v
       {(close) => (
         <>
           <div className="mb-1 border-b border-(--line) px-2.5 py-2.5 text-[13px] text-(--ink-muted)">
-            {t("nav.signedInAs")}
-            <strong className="block truncate text-sm text-(--ink)">{username}</strong>
+            {isGuest ? (
+              <>
+                <strong className="block text-sm text-(--ink)">{shownName}</strong>
+                <span className="mt-1 block max-w-[17rem] text-xs leading-5">{t("nav.guestHint")}</span>
+              </>
+            ) : (
+              <>
+                {t("nav.signedInAs")}
+                <strong className="block truncate text-sm text-(--ink)">{username}</strong>
+              </>
+            )}
           </div>
+          {isGuest ? (
+            <button
+              type="button"
+              role="menuitem"
+              className={clsx(menuItemClass, "font-semibold text-(--link)")}
+              onClick={() => {
+                close();
+                onSaveAccount?.();
+              }}
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM17 21v-8H7v8M7 3v5h8" />
+              </svg>
+              {t("nav.saveAccount")}
+            </button>
+          ) : null}
           <button
             type="button"
             role="menuitem"
@@ -210,7 +240,7 @@ function UserMenu({ username, onLogout }: { username: string; onLogout?: () => v
 }
 
 /** The sticky top bar on every screen: brand, Locale, Theme and, once signed in, the user menu. */
-export function AppNav({ username, onLogout }: AppNavProps) {
+export function AppNav({ username, isGuest, onSaveAccount, onLogout }: AppNavProps) {
   const { t } = usePreferences();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
@@ -258,7 +288,7 @@ export function AppNav({ username, onLogout }: AppNavProps) {
         {username ? (
           <>
             <span className="h-6 w-px bg-[color-mix(in_srgb,var(--on-nav)_22%,transparent)] max-[720px]:hidden" aria-hidden="true" />
-            <UserMenu username={username} onLogout={onLogout} />
+            <UserMenu username={username} isGuest={isGuest} onSaveAccount={onSaveAccount} onLogout={onLogout} />
           </>
         ) : null}
       </div>

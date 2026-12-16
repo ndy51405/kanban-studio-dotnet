@@ -25,6 +25,7 @@ var jwtSettings = JwtSettings.FromConfiguration(builder.Configuration, builder.E
 builder.Services.AddSingleton(jwtSettings);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<JwtTokenService>();
+builder.Services.AddSingleton<GuestAllowance>();
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>

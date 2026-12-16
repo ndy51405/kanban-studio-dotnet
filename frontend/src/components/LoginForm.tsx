@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { loginUser, registerUser, type Session } from "@/lib/api";
+import { loginUser, registerUser, startGuest, type Session } from "@/lib/api";
 import { usePreferences } from "@/preferences/PreferencesProvider";
 
 interface LoginFormProps {
@@ -22,6 +22,8 @@ export const LoginForm = ({ onLogin }: LoginFormProps) => {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [startingGuest, setStartingGuest] = useState(false);
+  const busy = loading || startingGuest;
 
   const isRegister = mode === "register";
 
@@ -47,6 +49,17 @@ export const LoginForm = ({ onLogin }: LoginFormProps) => {
       setError(err instanceof Error && err.message ? err.message : fallback);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleGuest = async () => {
+    setStartingGuest(true);
+    setError(null);
+    try {
+      onLogin(await startGuest(locale));
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : t("login.guestFailed"));
+      setStartingGuest(false);
     }
   };
 
@@ -136,7 +149,7 @@ export const LoginForm = ({ onLogin }: LoginFormProps) => {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={busy}
             className="btn-primary mt-2 w-full rounded-(--radius-control) bg-(--accent) px-6 py-3.5 text-sm font-semibold text-(--accent-ink) shadow-sm transition hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--accent)_40%,transparent)] disabled:opacity-50"
           >
             {isRegister
@@ -148,6 +161,31 @@ export const LoginForm = ({ onLogin }: LoginFormProps) => {
                 : t("login.signIn")}
           </button>
         </form>
+
+        <div className="my-5 flex items-center gap-3 text-xs text-(--ink-muted) before:h-px before:flex-1 before:bg-(--line-strong) after:h-px after:flex-1 after:bg-(--line-strong)">
+          {t("login.or")}
+        </div>
+
+        <button
+          type="button"
+          onClick={handleGuest}
+          disabled={busy}
+          className="btn-guest group flex w-full items-center gap-3.5 rounded-(--radius-control) border border-(--line-strong) bg-(--card) px-4 py-3.5 text-left text-(--ink) transition hover:border-(--link) focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--link)_22%,transparent)] disabled:opacity-60"
+        >
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-(--radius-small) bg-[color-mix(in_srgb,var(--link)_14%,transparent)] text-(--link)" aria-hidden="true">
+            <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
+            </svg>
+          </span>
+          <span className="min-w-0">
+            <strong className="block text-sm">{startingGuest ? t("login.guestStarting") : t("login.guest")}</strong>
+            <span className="mt-0.5 block text-xs text-(--ink-muted)">{t("login.guestSub")}</span>
+          </span>
+          <svg viewBox="0 0 24 24" className="ml-auto h-4 w-4 shrink-0 text-(--ink-muted)" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </button>
 
         <p className="mt-6 text-center text-xs text-(--ink-muted)">
           {isRegister ? t("login.haveAccount") : t("login.newHere")}{" "}
