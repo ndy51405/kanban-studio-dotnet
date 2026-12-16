@@ -5,6 +5,7 @@ import clsx from "clsx";
 import type { Card } from "@/lib/kanban";
 import { CharCounter } from "@/components/CharCounter";
 import { CARD_DETAILS_MAX, CARD_TITLE_MAX } from "@/lib/limits";
+import { useT } from "@/preferences/PreferencesProvider";
 
 type KanbanCardProps = {
   card: Card;
@@ -13,6 +14,7 @@ type KanbanCardProps = {
 };
 
 export const KanbanCard = ({ card, onDelete, onEdit }: KanbanCardProps) => {
+  const t = useT();
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState(card.title);
   const [details, setDetails] = useState(card.details);
@@ -47,10 +49,10 @@ export const KanbanCard = ({ card, onDelete, onEdit }: KanbanCardProps) => {
       ref={setNodeRef}
       style={style}
       className={clsx(
-        "group rounded-2xl border border-transparent bg-white px-4 py-4 shadow-[0_12px_24px_rgba(3,33,71,0.08)]",
+        "card group rounded-(--radius-card) border border-transparent bg-(--card) px-4 py-4 shadow-(--shadow-card)",
         "transition-all duration-200",
-        "hover:-translate-y-0.5 hover:border-[var(--stroke)] hover:shadow-[0_16px_32px_rgba(3,33,71,0.14),0_2px_6px_rgba(3,33,71,0.06)]",
-        isDragging && "opacity-60 shadow-[0_18px_32px_rgba(3,33,71,0.16)] hover:translate-y-0"
+        "hover:-translate-y-0.5 hover:border-(--line) hover:shadow-(--shadow-card-hover)",
+        isDragging && "opacity-60 shadow-(--shadow-pop) hover:translate-y-0"
       )}
       {...(isEditing ? {} : attributes)}
       {...(isEditing ? {} : listeners)}
@@ -62,10 +64,10 @@ export const KanbanCard = ({ card, onDelete, onEdit }: KanbanCardProps) => {
             <input
               value={title}
               onChange={(event) => setTitle(event.target.value)}
-              aria-label="Edit card title"
+              aria-label={t("card.titleLabel")}
               aria-describedby={titleCounterId}
               maxLength={CARD_TITLE_MAX}
-              className="w-full rounded-xl border border-[var(--stroke)] bg-white px-3 py-2 text-sm font-medium text-[var(--navy-dark)] outline-none transition focus:border-[var(--primary-blue)]"
+              className="w-full rounded-(--radius-small) border border-(--line) bg-(--card) px-3 py-2 text-sm font-medium text-(--ink) outline-none transition focus:border-(--link)"
               required
             />
             <CharCounter id={titleCounterId} length={title.length} max={CARD_TITLE_MAX} />
@@ -74,11 +76,11 @@ export const KanbanCard = ({ card, onDelete, onEdit }: KanbanCardProps) => {
             <textarea
               value={details}
               onChange={(event) => setDetails(event.target.value)}
-              aria-label="Edit card details"
+              aria-label={t("card.detailsLabel")}
               aria-describedby={detailsCounterId}
               maxLength={CARD_DETAILS_MAX}
               rows={3}
-              className="w-full resize-none rounded-xl border border-[var(--stroke)] bg-white px-3 py-2 text-sm text-[var(--gray-text)] outline-none transition focus:border-[var(--primary-blue)]"
+              className="w-full resize-none rounded-(--radius-small) border border-(--line) bg-(--card) px-3 py-2 text-sm text-(--ink-muted) outline-none transition focus:border-(--link)"
             />
             <CharCounter
               id={detailsCounterId}
@@ -89,26 +91,26 @@ export const KanbanCard = ({ card, onDelete, onEdit }: KanbanCardProps) => {
           <div className="flex items-center gap-2">
             <button
               type="submit"
-              className="rounded-full bg-[var(--secondary-purple)] px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white transition hover:brightness-110"
+              className="rounded-full bg-(--accent) px-4 py-2 text-xs font-semibold uppercase tracking-wide text-(--accent-ink) transition hover:brightness-110"
             >
-              Save
+              {t("card.save")}
             </button>
             <button
               type="button"
               onClick={() => setIsEditing(false)}
-              className="rounded-full border border-[var(--stroke)] px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--gray-text)] transition hover:text-[var(--navy-dark)]"
+              className="rounded-full border border-(--line) px-3 py-2 text-xs font-semibold uppercase tracking-wide text-(--ink-muted) transition hover:text-(--ink)"
             >
-              Cancel
+              {t("card.cancel")}
             </button>
           </div>
         </form>
       ) : (
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <h4 className="font-display text-base font-semibold text-[var(--navy-dark)]">
+            <h4 className="font-display text-base font-semibold text-(--ink)">
               {card.title}
             </h4>
-            <p className="mt-2 text-sm leading-6 text-[var(--gray-text)]">
+            <p className="mt-2 text-sm leading-6 text-(--ink-muted)">
               {card.details}
             </p>
           </div>
@@ -116,9 +118,9 @@ export const KanbanCard = ({ card, onDelete, onEdit }: KanbanCardProps) => {
             <button
               type="button"
               onClick={startEditing}
-              className="rounded-lg p-1.5 text-[var(--primary-blue)] transition hover:bg-[var(--surface)]"
-              aria-label={`Edit ${card.title}`}
-              title="Edit"
+              className="rounded-lg p-1.5 text-(--link) transition hover:bg-(--field)"
+              aria-label={t("card.editLabel", { title: card.title })}
+              title={t("card.edit")}
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -138,9 +140,9 @@ export const KanbanCard = ({ card, onDelete, onEdit }: KanbanCardProps) => {
             <button
               type="button"
               onClick={() => onDelete(card.id)}
-              className="rounded-lg p-1.5 text-[var(--gray-text)] transition hover:bg-[var(--surface)] hover:text-[var(--navy-dark)]"
-              aria-label={`Delete ${card.title}`}
-              title="Remove"
+              className="rounded-lg p-1.5 text-(--ink-muted) transition hover:bg-(--field) hover:text-(--ink)"
+              aria-label={t("card.deleteLabel", { title: card.title })}
+              title={t("card.remove")}
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"

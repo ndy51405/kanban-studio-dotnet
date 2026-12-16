@@ -101,6 +101,12 @@ public static class ClaimsPrincipalExtensions
         principal.FindFirstValue(JwtRegisteredClaimNames.UniqueName)
         ?? throw new InvalidOperationException("The token has no username claim.");
 
+    /// <summary>The signed-in user's id, from a token this API issued.</summary>
+    public static long GetUserId(this ClaimsPrincipal principal) =>
+        long.TryParse(principal.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id)
+            ? id
+            : throw new InvalidOperationException("The token has no user id claim.");
+
     /// <summary>The tenant from a token this API issued, or null for anonymous requests.</summary>
     public static long? GetTenantId(this ClaimsPrincipal principal) =>
         long.TryParse(principal.FindFirstValue(JwtTokenService.TenantIdClaim), out var id) ? id : null;

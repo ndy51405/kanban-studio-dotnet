@@ -8,6 +8,8 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
     globals: true,
+    // Theme files are read as text by src/themes/themes.test.ts; Vitest blanks other CSS.
+    css: { include: [/src\/themes\/[^/]+\.css/] },
     coverage: {
       reporter: ["text", "html"],
     },

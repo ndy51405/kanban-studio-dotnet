@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-theme="forest">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>看板・Andy's Kanban Studio（森林主題樣稿）</title>
+<link rel="stylesheet" href="mock.css">
+</head>
+<body>
+<div class="deco" aria-hidden="true"><div class="deco-a"></div><div class="deco-b"></div></div>
+
+<header class="nav">
+  <a class="brand" href="#"><span class="brand-mark" aria-hidden="true"></span><span><span class="brand-long">Andy's </span>Kanban Studio</span></a>
+  <div class="nav-tools">
+    <button type="button" class="icon-btn prefs-toggle" aria-controls="prefs" aria-expanded="false" aria-label="顯示設定" data-i18n-label="nav.prefs">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+    </button>
+    <div class="nav-prefs" id="prefs" data-menu>
+      <div class="seg" role="group" aria-label="語言" data-i18n-label="nav.locale">
+        <button type="button" data-locale="zh-TW" aria-pressed="true">中</button>
+        <button type="button" data-locale="en" aria-pressed="false">EN</button>
+      </div>
+      <div class="menu-wrap">
+        <button type="button" class="nav-btn" aria-controls="theme-menu" aria-expanded="false" aria-haspopup="menu">
+          <span class="swatch" data-current-swatch></span><span data-current-theme></span>
+          <svg class="icon chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="menu" id="theme-menu" data-menu role="menu">
+          <div class="menu-label" data-i18n="nav.theme">主題</div>
+          <div data-theme-options></div>
+        </div>
+      </div>
+    </div>
+    <span class="nav-sep" aria-hidden="true"></span>
+    <div class="menu-wrap">
+      <button type="button" class="nav-btn" aria-controls="user-menu" aria-expanded="false" aria-haspopup="menu">
+        <span class="avatar" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" style="width:14px;height:14px"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><span class="who-name" data-i18n="user.guest">訪客</span>
+        <svg class="icon chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="menu" id="user-menu" data-menu role="menu">
+        <div class="menu-who"><strong data-i18n="user.guest">訪客</strong><span data-i18n="user.guestHint">儲存為正式帳號前，這張看板只能在這個瀏覽器打開。</span></div>
+        <button type="button" class="menu-item" role="menuitem"><svg class="icon" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg><span data-i18n="user.save">儲存為正式帳號</span></button>
+        <button type="button" class="menu-item danger" role="menuitem"><svg class="icon" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg><span data-i18n="user.signOut">登出</span></button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="board-main">
+  <header class="panel board-head">
+    <div>
+      <h1 data-i18n="board.title">Kanban Studio</h1>
+      <p class="desc" data-i18n="board.desc">讓進度一目了然。重新命名欄位、在各階段之間拖放卡片，隨手記下筆記，不必在設定裡打轉。</p>
+    </div>
+    <div class="board-actions">
+      <button type="button" class="btn" data-chat-toggle aria-expanded="false"><span class="dot" aria-hidden="true"></span><span data-i18n="board.ai">AI 助理</span></button>
+      <button type="button" class="btn" data-i18n="board.reset">重置為範例</button>
+    </div>
+  </header>
+  <section class="columns" data-columns aria-label="看板"></section>
+</main>
+
+<aside class="chat" aria-label="AI 助理" data-open="false">
+  <div class="chat-head">
+    <div>
+      <h2 data-i18n="chat.title">AI 助理</h2>
+    </div>
+    <button type="button" class="icon-btn" data-chat-close aria-label="關閉" data-i18n-label="chat.close"><svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  </div>
+  <div class="quota"><span data-i18n="chat.quota">今日 AI 額度</span><b>7 / 10</b></div>
+  <div class="chat-body">
+    <div class="msg user" data-i18n="chat.u1">把「設計卡片版面」移到審查</div>
+    <div class="msg ai">
+      <span data-i18n="chat.a1">好了，「設計卡片版面」已移到「審查」，排在「檢查微互動」下面。</span>
+      <div class="msg-foot"><span data-i18n="chat.changed">已修改看板</span><button type="button" data-i18n="chat.undo">復原</button></div>
+    </div>
+  </div>
+  <div class="chat-foot">
+    <div class="chat-row">
+      <input class="input" placeholder="請 AI 修改看板，或問它問題…" data-i18n-ph="chat.placeholder" aria-label="訊息">
+      <button type="button" class="send" data-i18n="chat.send">送出</button>
+    </div>
+    <p class="chat-hint" data-i18n="chat.hint">按 Enter 送出</p>
+  </div>
+</aside>
+<script src="mock.js"></script>
+</body>
+</html>

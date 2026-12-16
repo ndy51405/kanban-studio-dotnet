@@ -34,3 +34,11 @@ public class BoardData
     [JsonPropertyName("cards")]
     public Dictionary<string, Card> Cards { get; set; } = null!;
 }
+
+/// <summary>Optional body of <c>POST /api/kanban/reset</c>.</summary>
+public class ResetBoardRequest
+{
+    /// <summary>The interface Locale now; the Sample Board is written in it (docs/adr/0004).</summary>
+    [JsonPropertyName("locale")]
+    public string? Locale { get; set; }
+}

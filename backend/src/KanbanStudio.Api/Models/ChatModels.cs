@@ -18,6 +18,10 @@ public class AIChatRequest
 
     [JsonPropertyName("history")]
     public List<ChatMessage> History { get; set; } = new();
+
+    /// <summary>The interface Locale; the AI replies in it.</summary>
+    [JsonPropertyName("locale")]
+    public string? Locale { get; set; }
 }
 
 public class AIChatResponse

@@ -100,7 +100,7 @@ describe("LoginForm registration", () => {
       "/api/auth/register",
       expect.objectContaining({
         method: "POST",
-        body: JSON.stringify({ username: "newbie", password: "long-password" }),
+        body: JSON.stringify({ username: "newbie", password: "long-password", locale: "en" }),
       })
     );
     expect(handleLogin).toHaveBeenCalledWith(session);

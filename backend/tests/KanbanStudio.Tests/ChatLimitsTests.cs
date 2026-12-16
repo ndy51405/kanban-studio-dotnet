@@ -15,7 +15,7 @@ public class ChatLimitsTests
         public int Calls { get; private set; }
         public Func<BoardData, AIChatResponse> Respond { get; set; } = _ => new AIChatResponse { Reply = "ok" };
 
-        public Task<AIChatResponse> ChatAsync(string message, List<ChatMessage> history, BoardData currentBoard, CancellationToken cancellationToken = default)
+        public Task<AIChatResponse> ChatAsync(string message, List<ChatMessage> history, BoardData currentBoard, string locale, CancellationToken cancellationToken = default)
         {
             Calls++;
             return Task.FromResult(Respond(currentBoard));

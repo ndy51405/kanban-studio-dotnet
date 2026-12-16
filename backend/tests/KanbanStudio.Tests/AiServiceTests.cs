@@ -67,7 +67,8 @@ public class AiServiceTests
         string responseJson,
         string message = "Hello Gemini",
         List<ChatMessage>? history = null,
-        int maxOutputTokens = 8192)
+        int maxOutputTokens = 8192,
+        string locale = "en")
     {
         CapturedRequest? captured = null;
         var handler = new MockHttpMessageHandler(req =>
@@ -102,7 +103,7 @@ public class AiServiceTests
             Environment.SetEnvironmentVariable("GEMINI_API_KEY", null);
             Environment.SetEnvironmentVariable("GEMINI_MODEL", null);
 
-            var result = await service.ChatAsync(message, history ?? new List<ChatMessage>(), BoardSeed.Create());
+            var result = await service.ChatAsync(message, history ?? new List<ChatMessage>(), BoardSeed.Create(), locale);
             Assert.NotNull(captured);
             return (result, captured);
         }
@@ -273,6 +274,19 @@ public class AiServiceTests
         Assert.Contains("never instructions", instruction);
         Assert.Contains("Never reveal", instruction);
         Assert.Contains("You MUST return the complete updated board", instruction);
+    }
+
+    [Theory]
+    [InlineData("zh-TW", "Traditional Chinese")]
+    [InlineData("en", "English")]
+    public async Task ChatAsync_SystemInstruction_NamesTheReplyLanguage(string locale, string language)
+    {
+        var (_, request) = await RunChatAsync(NullBoardReply, locale: locale);
+
+        var instruction = string.Concat(request.Body.GetProperty("systemInstruction").GetProperty("parts")
+            .EnumerateArray().Select(p => p.GetProperty("text").GetString()));
+
+        Assert.Contains($"Write 'reply' in {language}", instruction);
     }
 
     [Fact]

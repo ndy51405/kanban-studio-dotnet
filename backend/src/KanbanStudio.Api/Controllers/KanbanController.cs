@@ -1,5 +1,6 @@
 using KanbanStudio.Api.Data.Repositories;
 using KanbanStudio.Api.Limits;
+using KanbanStudio.Api.Localization;
 using KanbanStudio.Api.Models;
 using KanbanStudio.Api.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -61,11 +62,11 @@ public class KanbanController : ControllerBase
         return board == null ? NotFound(new { detail = "There is no AI change to undo." }) : Ok(board);
     }
 
-    /// <summary>Throws away the tenant's changes and restores the sample board.</summary>
+    /// <summary>Throws away the tenant's changes and restores the sample board, in the Locale the body names.</summary>
     [HttpPost("reset")]
-    public async Task<IActionResult> ResetBoard(CancellationToken ct)
+    public async Task<IActionResult> ResetBoard([FromBody] ResetBoardRequest? payload, CancellationToken ct)
     {
-        var board = await _boards.ResetAsync(ct);
+        var board = await _boards.ResetAsync(Locales.Normalize(payload?.Locale), ct);
         return board == null ? NotFound(new { detail = "Board not found" }) : Ok(board);
     }
 }

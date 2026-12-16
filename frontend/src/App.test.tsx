@@ -77,8 +77,9 @@ describe("Home Page Authentication Flow", () => {
     storeSession(validSession);
     render(<App />);
 
-    const logoutButton = await screen.findByRole("button", { name: /log out/i });
-    await userEvent.click(logoutButton);
+    // Log out sits in the account menu at the right of the navigation bar.
+    await userEvent.click(await screen.findByRole("button", { name: /account menu for user/i }));
+    await userEvent.click(screen.getByRole("menuitem", { name: /log out/i }));
 
     expect(await screen.findByRole("heading", { name: /sign in/i })).toBeInTheDocument();
     expect(window.localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();

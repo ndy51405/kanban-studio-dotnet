@@ -1,0 +1,33 @@
+import type { MessageKey } from "@/i18n";
+
+// Every themes/<id>.css is loaded here, so adding a Theme needs no import elsewhere.
+import.meta.glob("./*.css", { eager: true });
+
+export interface ThemeDefinition {
+  /** Matches the file name themes/<id>.css and its [data-theme="<id>"] selector. */
+  id: string;
+  /** The Theme's name in the dictionary, shown in the Theme menu. */
+  labelKey: MessageKey;
+  /** Three colours for the menu swatch: ground, surface, accent. */
+  swatch: readonly [string, string, string];
+  colorScheme: "light" | "dark";
+}
+
+/**
+ * The only list of Themes (docs/adr/0001). Adding a Theme: add themes/<id>.css setting every token in
+ * contract.ts, an entry here, and its name in both dictionaries. The tests check all three.
+ */
+export const THEMES: readonly ThemeDefinition[] = [
+  { id: "default", labelKey: "theme.default", swatch: ["#f7f8fb", "#753991", "#ecad0a"], colorScheme: "light" },
+];
+
+export const DEFAULT_THEME_ID = "default";
+
+/** The Theme used when the system prefers dark and nothing was chosen yet, if it is registered. */
+export const DARK_THEME_ID = "space";
+
+export const findTheme = (id: string | null | undefined): ThemeDefinition | undefined =>
+  THEMES.find((theme) => theme.id === id);
+
+/** A registered Theme id: the one asked for when it exists, else Default. */
+export const resolveThemeId = (id: string | null | undefined): string => findTheme(id)?.id ?? DEFAULT_THEME_ID;

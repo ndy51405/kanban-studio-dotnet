@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-theme="origami">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登入・Andy's Kanban Studio（摺紙主題樣稿）</title>
+<link rel="stylesheet" href="mock.css">
+</head>
+<body>
+<div class="deco" aria-hidden="true"><div class="deco-a"></div><div class="deco-b"></div></div>
+
+<header class="nav">
+  <a class="brand" href="#"><span class="brand-mark" aria-hidden="true"></span><span><span class="brand-long">Andy's </span>Kanban Studio</span></a>
+  <div class="nav-tools">
+    <button type="button" class="icon-btn prefs-toggle" aria-controls="prefs" aria-expanded="false" aria-label="顯示設定" data-i18n-label="nav.prefs">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+    </button>
+    <div class="nav-prefs" id="prefs" data-menu>
+      <div class="seg" role="group" aria-label="語言" data-i18n-label="nav.locale">
+        <button type="button" data-locale="zh-TW" aria-pressed="true">中</button>
+        <button type="button" data-locale="en" aria-pressed="false">EN</button>
+      </div>
+      <div class="menu-wrap">
+        <button type="button" class="nav-btn" aria-controls="theme-menu" aria-expanded="false" aria-haspopup="menu">
+          <span class="swatch" data-current-swatch></span><span data-current-theme></span>
+          <svg class="icon chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="menu" id="theme-menu" data-menu role="menu">
+          <div class="menu-label" data-i18n="nav.theme">主題</div>
+          <div data-theme-options></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="login-main">
+  <section class="panel login-card" aria-labelledby="login-title">
+    <h1 id="login-title" data-i18n="login.title">登入</h1>
+    <p class="lede" data-i18n="login.lede">輸入帳號與密碼，打開你的看板。</p>
+
+    <form class="login-form" onsubmit="return false">
+      <div class="field">
+        <label for="username" data-i18n="login.username">使用者名稱</label>
+        <input class="input" id="username" autocomplete="username" spellcheck="false" placeholder="user">
+      </div>
+      <div class="field">
+        <label for="password" data-i18n="login.password">密碼</label>
+        <input class="input" id="password" type="password" autocomplete="current-password" placeholder="••••••••">
+      </div>
+      <button type="submit" class="btn-primary" data-i18n="login.submit">登入</button>
+    </form>
+
+    <div class="divider"><span data-i18n="login.or">或</span></div>
+
+    <button type="button" class="btn-guest">
+      <span class="g-icon"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span>
+      <span><strong data-i18n="login.guest">以訪客身分試用</strong><span class="sub" data-i18n="login.guestSub">不用註冊，馬上拿到一張自己的範例看板。</span></span>
+      <svg class="icon arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </button>
+
+    <p class="switch-line"><span data-i18n="login.new">還沒有帳號？</span> <button type="button" class="link" data-i18n="login.create">建立帳號</button></p>
+  </section>
+</main>
+<script src="mock.js"></script>
+</body>
+</html>

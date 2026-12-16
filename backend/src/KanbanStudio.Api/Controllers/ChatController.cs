@@ -1,6 +1,7 @@
 using KanbanStudio.Api.Auth;
 using KanbanStudio.Api.Data.Repositories;
 using KanbanStudio.Api.Limits;
+using KanbanStudio.Api.Localization;
 using KanbanStudio.Api.Models;
 using KanbanStudio.Api.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -72,7 +73,7 @@ public class ChatController : ControllerBase
 
         try
         {
-            var response = await _chatService.ChatAsync(payload!.Message.Trim(), payload.History, board, ct);
+            var response = await _chatService.ChatAsync(payload!.Message.Trim(), payload.History, board, Locales.Normalize(payload.Locale), ct);
             if (response.Board != null)
             {
                 var errors = BoardValidator.Validate(response.Board, _boardLimits);

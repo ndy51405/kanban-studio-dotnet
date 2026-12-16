@@ -7,6 +7,7 @@ import { KanbanCard } from "@/components/KanbanCard";
 import { NewCardForm } from "@/components/NewCardForm";
 import { CharCounter } from "@/components/CharCounter";
 import { COLUMN_TITLE_MAX } from "@/lib/limits";
+import { useT } from "@/preferences/PreferencesProvider";
 
 type KanbanColumnProps = {
   column: Column;
@@ -28,6 +29,7 @@ export const KanbanColumn = ({
   onEditCard,
   cardLimitReached = false,
 }: KanbanColumnProps) => {
+  const t = useT();
   const { setNodeRef, isOver } = useDroppable({ id: column.id });
   const titleCounterId = useId();
 
@@ -35,17 +37,17 @@ export const KanbanColumn = ({
     <section
       ref={setNodeRef}
       className={clsx(
-        "flex min-h-[520px] flex-col rounded-3xl border border-[var(--stroke)] bg-[var(--surface-strong)] p-4 shadow-[var(--shadow)] transition",
-        isOver && "ring-2 ring-[var(--accent-yellow)]"
+        "column flex min-h-[520px] flex-col rounded-(--radius-column) border border-(--column-line) bg-(--column) p-4 shadow-(--shadow-panel) transition",
+        isOver && "ring-2 ring-(--marker)"
       )}
       data-testid={`column-${column.id}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="group/title w-full">
           <div className="flex items-center gap-3">
-            <div className="h-2 w-10 rounded-full bg-[var(--accent-yellow)]" />
-            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gray-text)]">
-              {cards.length} cards
+            <div className="h-2 w-10 rounded-full bg-(--marker)" />
+            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-(--on-column-muted)">
+              {t("column.cardCount", { count: cards.length })}
             </span>
           </div>
           <input
@@ -53,14 +55,15 @@ export const KanbanColumn = ({
             onChange={(event) => onRename(column.id, event.target.value)}
             maxLength={COLUMN_TITLE_MAX}
             aria-describedby={titleCounterId}
-            className="mt-3 w-full bg-transparent font-display text-lg font-semibold text-[var(--navy-dark)] outline-none"
-            aria-label="Column title"
+            className="mt-3 w-full bg-transparent font-display text-lg font-semibold text-(--on-column) outline-none"
+            aria-label={t("column.titleLabel")}
           />
           {/* Only visible while the title is being edited, to keep the header quiet otherwise. */}
           <CharCounter
             id={titleCounterId}
             length={column.title.length}
             max={COLUMN_TITLE_MAX}
+            surface="column"
             className="opacity-0 transition-opacity group-focus-within/title:opacity-100"
           />
         </div>
@@ -77,8 +80,8 @@ export const KanbanColumn = ({
           ))}
         </SortableContext>
         {cards.length === 0 && (
-          <div className="flex flex-1 items-center justify-center rounded-2xl border border-dashed border-[var(--stroke)] px-3 py-6 text-center text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gray-text)]">
-            Drop a card here
+          <div className="flex flex-1 items-center justify-center rounded-(--radius-card) border border-dashed border-(--column-line) px-3 py-6 text-center text-xs font-semibold uppercase tracking-[0.2em] text-(--on-column-muted)">
+            {t("column.empty")}
           </div>
         )}
       </div>
