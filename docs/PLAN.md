@@ -1,6 +1,6 @@
 # Kanban Studio 規劃與進度（`PLAN.md`）
 
-本文件合併了原本的雲端部署計畫（`PLAN_CLOUD.md`）和企業化計畫（`PLAN_ENTERPRISE.md`），並更新到 2026-12-13 的狀態。原始版本可以在 git 歷史中找到。
+本文件合併了原本的雲端部署計畫（`PLAN_CLOUD.md`）和企業化計畫（`PLAN_ENTERPRISE.md`），並更新到 2026-12-16 的狀態。原始版本可以在 git 歷史中找到。
 
 - 實際部署的逐步紀錄：[DEPLOY_GCP_LOG.md](DEPLOY_GCP_LOG.md)
 - CI/CD 設定：[CICD.md](CICD.md)
@@ -25,12 +25,12 @@ flowchart LR
 
 | 層 | 現況 |
 | :--- | :--- |
-| 前端 | React 19 + Vite + TypeScript + Tailwind CSS 4，`@dnd-kit` 拖放，Vitest 測試 |
+| 前端 | React 19 + Vite + TypeScript + Tailwind CSS 4，`@dnd-kit` 拖放，Vitest 測試；四個主題（語意 token）與中／英介面 |
 | 後端 | ASP.NET Core 10 Web API（Controllers），EF Core 10 + Npgsql，xUnit + Testcontainers 測試 |
-| 資料 | PostgreSQL；`tenants`、`users`、`boards` 三張表，看板內容存成一份 `jsonb`；EF Core Migrations 在啟動時套用 |
-| 驗證 | JWT（HS256、8 小時）；密碼 PBKDF2-SHA256；註冊時自動建立一個租戶 |
+| 資料 | PostgreSQL；`tenants`、`users`、`boards`、`ai_usage` 四張表，看板內容存成一份 `jsonb`；EF Core Migrations 在啟動時套用 |
+| 驗證 | JWT（HS256、8 小時）；密碼 PBKDF2-SHA256；註冊或以訪客進入時自動建立一個租戶 |
 | 多租戶 | token 帶 `tenant_id`，EF Core 全域查詢過濾器依租戶過濾，沒有租戶時查不到任何資料（fail closed） |
-| AI | Gemini（`gemini-3.5-flash-lite`，503 時改用 `gemini-3.8-flash`），結構化 JSON 輸出 |
+| AI | Gemini（`gemini-3.5-flash-lite`，503 時改用 `gemini-3.8-flash`），結構化 JSON 輸出；每日額度、輸出驗證、可復原上一次 AI 修改 |
 | 部署 | Cloud Run（公開，IAP 可選）、Cloud SQL、Secret Manager、Artifact Registry；Terraform 管理 |
 | CI/CD | GitHub Actions：PR 跑前後端測試與 Docker 建置；合併到 `main` 自動部署 |
 
@@ -40,20 +40,20 @@ flowchart LR
 
 | 優先 | 主題 | 狀態 | 剩下的工作 |
 | :--- | :--- | :--- | :--- |
-| P0 | 驗證與授權 | ✅ | refresh token、OIDC/SSO（選用） |
+| P0 | 驗證與授權 | ✅ | 已加上訪客登入；剩 refresh token、OIDC/SSO（選用） |
 | P0 | 密碼與預設帳號 | 🟡 | 正式環境仍會建立 `user`（密碼來自 secret） |
 | P0 | CORS、流量限制 | ✅ | — |
-| P0 | 安全標頭、容器以非 root 執行 | ❌ | 見 4.1 |
-| P0 | Cloud SQL 試用到期（約 2027-01-08） | ❌ | **最急**：降規格、開備份，見 4.1 |
+| P0 | 安全標頭、容器以非 root 執行 | ❌ | Gemini 金鑰已改用標頭；其餘見 4.1 |
+| P0 | Cloud SQL 試用到期（約 2027-01-08） | ❌ | **最急**：仍是 Enterprise Plus N-8、備份關閉；降規格、開備份，見 4.1 |
 | P1 | EF Core + PostgreSQL + Migrations | ✅ | — |
-| P1 | 正規化資料表、細粒度 API、樂觀鎖 | ❌ | 見 4.2 |
-| P2 | AI 治理（function calling、韌性、配額） | 🟡 | 只有流量限制與 503 備援，見 4.3 |
-| P2 | 多租戶與協作 | 🟡 | 已做租戶隔離；缺成員、RBAC、稽核、即時同步，見 4.4 |
+| P1 | 正規化資料表、細粒度 API、樂觀鎖 | ❌ | 輸入驗證已完成；其餘見 4.2 |
+| P2 | AI 治理（function calling、韌性、配額） | 🟡 | 已有每日額度、輸出驗證、復原、對話歷史上限、prompt injection 防護、503 備援；缺 function calling、重試與斷路器、串流、token 用量，見 4.3 |
+| P2 | 多租戶與協作 | 🟡 | 已做租戶隔離（含訪客租戶）；缺成員、RBAC、稽核、即時同步，見 4.4 |
 | P3 | 可觀測性與錯誤處理 | 🟡 | AI 錯誤已不外洩；缺 ProblemDetails、健康檢查、告警，見 4.5 |
-| P3 | 前端品質 | ❌ | 見 4.6 |
+| P3 | 前端品質 | ❌ | 多語系已在 4.8 完成；其餘見 4.6 |
 | P3 | CI/CD 與多環境 | 🟡 | 已自動部署；缺 E2E、安全掃描、staging、canary，見 4.7 |
 | P3 | 基礎建設即程式碼 | ✅ | 單一環境；CI 尚未跑 `terraform plan` |
-| — | 主題、多語系、訪客登入 | ✅ | PR 1～6 都已完成，見 4.8 |
+| — | 主題、多語系、訪客登入 | ✅ | PR 1～6 都已完成，見 3.7 |
 
 ---
 
@@ -72,13 +72,14 @@ flowchart LR
 - `POST /api/auth/login`、`POST /api/auth/register` 簽發 JWT；看板與 AI 的 API 都加上 `[Authorize]`。
 - 簽章金鑰來自 `Jwt__SigningKey`（Secret Manager 的 `jwt-signing-key`），正式環境沒有就拒絕啟動。
 - 密碼改用 PBKDF2-SHA256（210,000 次、16 bytes salt），固定時間比對；舊的 SHA-256 雜湊仍可驗證。
-- 流量限制：登入與註冊每個 IP 每分鐘 10 次；AI 對話每個租戶每分鐘 10 次。只信任 Cloud Run 前端加上的最後一個 `X-Forwarded-For`。
+- 流量限制：登入與註冊每個 IP 每分鐘 10 次；AI 對話每個租戶每分鐘 10 次、每個 IP 每分鐘 30 次。只信任 Cloud Run 前端加上的最後一個 `X-Forwarded-For`。
 - 前端送出 `Authorization: Bearer`，收到 401 自動回到登入頁；開發用的一鍵填入帳號只在開發環境顯示。
 
 ### 3.3 資料層（原 PLAN_ENTERPRISE P1 第 4 項的前半）
 
 - EF Core + Npgsql，Repository 模式。
-- EF Core Migrations：`InitialCreate`、`AddTenants`，啟動時自動套用；`AddTenants` 會替既有使用者回填租戶。
+- EF Core Migrations：`InitialCreate`、`AddTenants`、`AddAiUsageAndUndo`、`AddUserPreferences`、`AddGuestUsers`，啟動時自動套用；`AddTenants` 會替既有使用者回填租戶。
+- 看板輸入驗證（`BoardValidator`、`BoardLimits`）：欄位最多 10 個、卡片最多 200 張，ID、欄位名稱、卡片標題與內容都有長度上限，欄位與卡片的對應必須正確；`PUT /api/kanban` 請求上限 2 MB。
 
 ### 3.4 多租戶（原 PLAN_ENTERPRISE P2 第 8 項的最小版本）
 
@@ -94,6 +95,21 @@ flowchart LR
 - Terraform 管理所有 GCP 資源，state 存在 GCS；secret 的值不進 Terraform。
 - IAP 改為可選（`iap_enabled`，預設關閉），網站公開，由 App 自己的 JWT 登入保護。
 
+### 3.6 防止 AI 對話被濫用（KD-16～KD-21）
+
+- 每日額度記在 `ai_usage` 表，所有執行個體共用：每個租戶每天 50 次（訪客 10 次），全站每天 1000 次；請求一被允許就扣額度。
+- 訊息最多 2000 字；對話歷史最多 20 則、合計 10000 字；`POST /api/chat` 請求上限 64 KB。
+- AI 改過的看板先經過 `BoardValidator` 驗證才儲存，不合格就不存並告知使用者；`POST /api/kanban/undo-ai` 可以還原上一次 AI 修改。
+- Gemini 金鑰改用 `x-goog-api-key` 標頭；系統指令把卡片內容標成資料而不是指令，並限制輸出 token 數。
+- 前端顯示今日剩餘額度、字數上限與還原按鈕。
+
+### 3.7 主題、多語系與訪客登入（4.8 的 PR 1～6）
+
+- 主題架構（語意 token、註冊表、對比測試）和四個主題：預設、摺紙、太空、森林。
+- 中／英型別字典、置頂導覽列、偏好設定存在伺服器（`PUT /api/me/preferences`）。
+- 訪客登入、儲存為正式帳號、訪客登出前確認（ADR 0005）。
+- 另外修正：卡片拖不進空欄位的問題（拖放目標改由指標位置決定，見 `frontend/src/lib/collision.ts`）。
+
 ---
 
 ## 4. 待辦事項
@@ -102,7 +118,7 @@ flowchart LR
 
 - [ ] **Cloud SQL 試用約 2027-01-08 到期**：在 `infra/terraform/database.tf` 改成 `ENTERPRISE` + 小規格（例如 `db-f1-micro`），開啟自動備份與 PITR。試用的 Enterprise Plus N-8 到期後每月費用很高。
 - [ ] 設定帳單預算警示（例如每月 US$30，50%／90%／100% 通知）與 Gemini 金鑰的用量上限。
-- [ ] Gemini API 金鑰從網址參數 `?key=` 改成 `x-goog-api-key` 標頭，避免出現在日誌中。
+- [x] Gemini API 金鑰從網址參數 `?key=` 改成 `x-goog-api-key` 標頭，避免出現在日誌中。
 - [ ] 安全標頭：`Strict-Transport-Security`、`Content-Security-Policy`、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`。
 - [ ] Dockerfile 的執行階段改用非 root 使用者（`USER $APP_UID`）。
 - [ ] 正式環境不再自動建立 `user` 帳號（展示帳號改用註冊建立）。
@@ -115,7 +131,7 @@ flowchart LR
 - [ ] 把 `board_json` 拆成正規化的資料表：`Boards`（每個租戶可以有多張）、`Columns`（`Position`、`WipLimit`）、`Cards`（`Position`、`Priority`、`AssigneeId`、`DueDate`）、`ChatSessions` / `ChatMessages`。用 expand／contract 的方式分次遷移（見第 5 節）。
 - [ ] 細粒度 API：`POST /api/boards/{boardId}/cards`、`PATCH .../cards/{cardId}`、`POST .../cards/{cardId}/move`（fractional index 排序）、`DELETE .../cards/{cardId}`、欄位的新增與修改。
 - [ ] 樂觀鎖：用 PostgreSQL 的 `xmin` 當 row version，搭配 `ETag` / `If-Match`，過期的更新回 `409 Conflict`。
-- [ ] 輸入驗證（FluentValidation 或 DataAnnotations）：標題與內容長度上限、欄位 ID 正確、請求大小上限。
+- [x] 輸入驗證：標題與內容長度上限、欄位 ID 正確、請求大小上限。沒有用 FluentValidation，而是自己寫的 `BoardValidator`（見 3.3）。
 
 ### 4.3 P2：AI 治理與可靠性
 
@@ -124,9 +140,9 @@ flowchart LR
 - [ ] 改用 **Gemini function calling**：`create_card`、`update_card`、`move_card`、`delete_card`（需使用者確認或軟刪除）、`rename_column`。在交易中逐一執行並驗證，模型不可能誤刪無關的卡片。
 - [ ] 用 `Microsoft.Extensions.Http.Resilience` 加上重試（指數退避加 jitter）、逾時、斷路器，處理 429 和 5xx。
 - [ ] Server-Sent Events 串流回覆。
-- [ ] 防範 prompt injection（卡片內容加上分隔標記、驗證輸出）。
-- [ ] 保存對話紀錄與 token 用量（`PromptTokenCount`、`CandidatesTokenCount`），依租戶計算配額與成本。
-- [ ] 限制前端送來的對話歷史長度。
+- [x] 防範 prompt injection（卡片內容加上分隔標記、驗證輸出）。
+- [ ] 保存對話紀錄與 token 用量（`PromptTokenCount`、`CandidatesTokenCount`），依租戶計算配額與成本。目前只依「請求次數」計算每日額度（見 3.6），沒有保存對話或 token 數。
+- [x] 限制前端送來的對話歷史長度。
 
 ### 4.4 P2：多租戶協作與功能深度
 
@@ -139,7 +155,7 @@ flowchart LR
 ### 4.5 P3：可觀測性與錯誤處理
 
 - [ ] 統一錯誤格式為 RFC 9457 `ProblemDetails`（`AddProblemDetails()`、`UseExceptionHandler()`）。
-- [ ] 健康檢查：`/health/live`（行程存活）與 `/health/ready`（資料庫連線與 migration 狀態）；Cloud Run startup probe 改用 HTTP。
+- [ ] 健康檢查：`/health/live`（行程存活）與 `/health/ready`（資料庫連線與 migration 狀態）；Cloud Run startup probe 改用 HTTP。目前只有 `GET /api/health`，startup probe 仍是 TCP。
 - [ ] 結構化日誌與 OpenTelemetry（請求延遲、錯誤率、AI token 用量、資料庫查詢時間）。
 - [ ] Cloud Monitoring 告警：Cloud Run 5xx 比率、Cloud SQL CPU、連線數與儲存空間。
 - [ ] 演練一次 Cloud SQL 備份還原。
@@ -157,7 +173,7 @@ flowchart LR
 - [ ] 前端 lint（ESLint）。
 - [ ] 部署改用映像檔 digest（build once, deploy many）。
 - [ ] Staging 環境（獨立 GCP 專案，或先共用 Cloud SQL 執行個體但用不同的 database 和帳號）。
-- [ ] GitHub Environment `production` 加上人工核准；canary（先 `--no-traffic --tag=canary`，再 10%，最後 100%）。
+- [ ] GitHub Environment `production` 加上人工核准（部署 job 已經使用 `production` environment，核准規則要在 GitHub 設定）；canary（先 `--no-traffic --tag=canary`，再 10%，最後 100%）。
 - [ ] 基礎建設變更也走 PR：CI 跑 `terraform plan`，合併後才 `apply`；多環境時改成 module 加上各環境的 tfvars。
 - [ ] Migration 改成部署前用 Cloud Run Job 執行（見 5.2）。
 
@@ -331,7 +347,7 @@ flowchart LR
 
 ## 8. 建議執行順序
 
-1. **費用與上線前（4.1）**：Cloud SQL 降規格與備份、預算警示、Gemini 上限、Gemini 金鑰移到標頭、安全標頭、非 root 容器。
+1. **費用與上線前（4.1）**：Cloud SQL 降規格與備份、預算警示、Gemini 上限、安全標頭、非 root 容器。
 2. **可觀測性（4.5）**：ProblemDetails、健康檢查、告警。工作量小，效益高。
 3. **AI 改用 function calling（4.3）**：消除 AI 覆寫整份看板造成資料遺失的風險。
 4. **資料正規化與細粒度 API（4.2）**：同時解決並行覆寫問題，也是 function calling 和協作功能的基礎。
