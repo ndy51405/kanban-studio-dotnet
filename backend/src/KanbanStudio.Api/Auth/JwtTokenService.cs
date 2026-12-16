@@ -60,6 +60,9 @@ public class JwtTokenService
 {
     public const string TenantIdClaim = "tenant_id";
 
+    /// <summary>Present, with the value <c>true</c>, only in a Guest's token (docs/adr/0005).</summary>
+    public const string GuestClaim = "guest";
+
     private readonly JwtSettings _settings;
     private readonly TimeProvider _time;
 
@@ -74,6 +77,17 @@ public class JwtTokenService
         var now = _time.GetUtcNow();
         var expires = now.Add(JwtSettings.Lifetime);
 
+        List<Claim> claims =
+        [
+            new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+            new Claim(JwtRegisteredClaimNames.UniqueName, user.Username),
+            new Claim(TenantIdClaim, user.TenantId.ToString()),
+        ];
+        if (user.IsGuest)
+        {
+            claims.Add(new Claim(GuestClaim, "true"));
+        }
+
         var descriptor = new SecurityTokenDescriptor
         {
             Issuer = JwtSettings.Issuer,
@@ -82,12 +96,7 @@ public class JwtTokenService
             NotBefore = now.UtcDateTime,
             Expires = expires.UtcDateTime,
             SigningCredentials = new SigningCredentials(_settings.SigningKey, SecurityAlgorithms.HmacSha256),
-            Subject = new ClaimsIdentity(
-            [
-                new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-                new Claim(JwtRegisteredClaimNames.UniqueName, user.Username),
-                new Claim(TenantIdClaim, user.TenantId.ToString()),
-            ]),
+            Subject = new ClaimsIdentity(claims),
         };
 
         return new IssuedToken(new JsonWebTokenHandler().CreateToken(descriptor), expires);
@@ -106,6 +115,10 @@ public static class ClaimsPrincipalExtensions
         long.TryParse(principal.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id)
             ? id
             : throw new InvalidOperationException("The token has no user id claim.");
+
+    /// <summary>Whether the token was issued to a Guest.</summary>
+    public static bool IsGuest(this ClaimsPrincipal principal) =>
+        principal.FindFirstValue(JwtTokenService.GuestClaim) == "true";
 
     /// <summary>The tenant from a token this API issued, or null for anonymous requests.</summary>
     public static long? GetTenantId(this ClaimsPrincipal principal) =>

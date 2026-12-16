@@ -6,6 +6,9 @@ namespace KanbanStudio.Api.Tenancy;
 public interface ITenantContext
 {
     long? TenantId { get; }
+
+    /// <summary>Whether the request comes from a Guest, whose Tenant gets a smaller AI quota (docs/adr/0005).</summary>
+    bool IsGuest => false;
 }
 
 /// <summary>Reads the tenant from the <c>tenant_id</c> claim of the request's validated JWT.</summary>
@@ -19,4 +22,6 @@ public class HttpTenantContext : ITenantContext
     }
 
     public long? TenantId => _accessor.HttpContext?.User.GetTenantId();
+
+    public bool IsGuest => _accessor.HttpContext?.User.IsGuest() ?? false;
 }

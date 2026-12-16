@@ -2,6 +2,7 @@ using System.Globalization;
 using KanbanStudio.Api.Data;
 using KanbanStudio.Api.Limits;
 using KanbanStudio.Api.Models;
+using KanbanStudio.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -17,13 +18,17 @@ public class AiUsageService : IAiUsageService
     private readonly AiLimitsOptions _limits;
     private readonly TimeProvider _time;
     private readonly ILogger<AiUsageService> _logger;
+    private readonly int _dailyLimit;
 
-    public AiUsageService(KanbanDbContext db, IOptions<AiLimitsOptions> limits, TimeProvider time, ILogger<AiUsageService> logger)
+    public AiUsageService(
+        KanbanDbContext db, IOptions<AiLimitsOptions> limits, TimeProvider time, ILogger<AiUsageService> logger, ITenantContext tenant)
     {
         _db = db;
         _limits = limits.Value;
         _time = time;
         _logger = logger;
+        // A Guest's tenant has its own, smaller quota; upgrading issues a token without the guest claim.
+        _dailyLimit = tenant.IsGuest ? _limits.DailyPerGuestTenant : _limits.DailyPerTenant;
     }
 
     public async Task<ChatUsage> GetUsageAsync(CancellationToken ct = default)
@@ -52,8 +57,8 @@ public class AiUsageService : IAiUsageService
                 $"The AI assistant has reached its daily limit for the whole site. Please try again after {resetsAt} UTC.", ct);
         }
 
-        var tenantLimitDetail = $"You've used all {_limits.DailyPerTenant} AI requests for today. Your quota resets at {resetsAt} UTC.";
-        if (_limits.DailyPerTenant <= 0)
+        var tenantLimitDetail = $"You've used all {_dailyLimit} AI requests for today. Your quota resets at {resetsAt} UTC.";
+        if (_dailyLimit <= 0)
         {
             return await RejectAsync(today, tenantLimitDetail, ct);
         }
@@ -63,7 +68,7 @@ public class AiUsageService : IAiUsageService
         var counts = await _db.Database.SqlQuery<int>($"""
             INSERT INTO ai_usage (tenant_id, usage_date, count) VALUES ({tenantId}, {today}, 1)
             ON CONFLICT (tenant_id, usage_date) DO UPDATE SET count = ai_usage.count + 1
-            WHERE ai_usage.count < {_limits.DailyPerTenant}
+            WHERE ai_usage.count < {_dailyLimit}
             RETURNING count AS "Value"
             """).ToListAsync(ct);
 
@@ -86,8 +91,8 @@ public class AiUsageService : IAiUsageService
     private ChatUsage Usage(int used, DateOnly today) => new()
     {
         UsedToday = used,
-        DailyLimit = _limits.DailyPerTenant,
-        RemainingToday = Math.Max(0, _limits.DailyPerTenant - used),
+        DailyLimit = _dailyLimit,
+        RemainingToday = Math.Max(0, _dailyLimit - used),
         ResetsAt = ResetsAt(today),
         MessageMaxChars = _limits.MessageMaxChars,
         HistoryMaxMessages = _limits.HistoryMaxMessages,
