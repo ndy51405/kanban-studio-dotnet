@@ -132,7 +132,7 @@ Copy-Item .env.example .env
 docker compose up -d --build
 ```
 
-打開 http://localhost:8000 ，可以註冊新帳號，或用預設帳號 `user` / `password` 登入。
+打開 http://localhost:8000 ，註冊新帳號或以訪客身分試用。這裡用的是正式環境設定，不會建立預設帳號；預設帳號 `user` / `password` 只在下面的開發模式建立。
 
 **開發模式**（前後端分開，支援熱重載）。只啟動資料庫，後端跑在 8000 port，Vite 會把 `/api` 轉給它：
 

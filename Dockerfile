@@ -40,4 +40,8 @@ ENV STATIC_DIR=/app/frontend/dist
 
 EXPOSE 8000
 
+# Run as the image's built-in unprivileged user (app, UID 1654). The app only reads /app and listens on 8000,
+# above 1024, so it needs no root.
+USER $APP_UID
+
 ENTRYPOINT ["dotnet", "KanbanStudio.Api.dll"]

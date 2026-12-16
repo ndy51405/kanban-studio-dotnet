@@ -65,7 +65,7 @@ flowchart LR
 - 單一容器映像檔：多階段 Dockerfile 把前端打包進 .NET 映像檔，監聽 `8000`。
 - GCP：Artifact Registry、Cloud SQL、Secret Manager、專用服務帳號 `kanban-run`、Cloud Run。
 - 多個實例同時啟動時，用 `pg_advisory_lock` 確保只有一個在寫入預設資料。
-- 初始密碼由 `INITIAL_ADMIN_PASSWORD` 提供，非開發環境沒設定就拒絕啟動；CORS 只在開發環境啟用。
+- 預設帳號 `user` 只在開發環境建立（密碼預設 `password`，可用 `INITIAL_ADMIN_PASSWORD` 改）；其他環境啟動時不建立任何帳號，展示帳號改用註冊建立。CORS 只在開發環境啟用。
 
 ### 3.2 安全與身分（原 PLAN_ENTERPRISE P0）
 
@@ -103,9 +103,9 @@ flowchart LR
 - [ ] **Cloud SQL 試用約 2027-01-08 到期**：在 `infra/terraform/database.tf` 改成 `ENTERPRISE` + 小規格（例如 `db-f1-micro`），開啟自動備份與 PITR。試用的 Enterprise Plus N-8 到期後每月費用很高。
 - [ ] 設定帳單預算警示（例如每月 US$30，50%／90%／100% 通知）與 Gemini 金鑰的用量上限。
 - [ ] Gemini API 金鑰從網址參數 `?key=` 改成 `x-goog-api-key` 標頭，避免出現在日誌中。
-- [ ] 安全標頭：`Strict-Transport-Security`、`Content-Security-Policy`、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`。
-- [ ] Dockerfile 的執行階段改用非 root 使用者（`USER $APP_UID`）。
-- [ ] 正式環境不再自動建立 `user` 帳號（展示帳號改用註冊建立）。
+- [x] 安全標頭：`Strict-Transport-Security`、`Content-Security-Policy`、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`。另外加了 `Referrer-Policy`；HSTS 只在非開發環境的 HTTPS 請求送出（`Security/SecurityHeaders.cs`）。
+- [x] Dockerfile 的執行階段改用非 root 使用者（`USER $APP_UID`）。
+- [x] 正式環境不再自動建立 `user` 帳號（展示帳號改用註冊建立）。已經建立的 `user` 帳號不會被刪除。
 - [ ] （選用）refresh token 輪替；OIDC/SSO（Entra ID、Google、Auth0）。
 
 ### 4.2 P1：資料模型、API 與並行
@@ -305,7 +305,7 @@ flowchart LR
 
 ## 6. 沿用的原則
 
-- **同一個映像檔、不同的設定**：所有環境差異都由環境變數注入（`ASPNETCORE_ENVIRONMENT`、`ConnectionStrings__Default`、`GEMINI_API_KEY`、`INITIAL_ADMIN_PASSWORD`、`Jwt__SigningKey`）。
+- **同一個映像檔、不同的設定**：所有環境差異都由環境變數注入（`ASPNETCORE_ENVIRONMENT`、`ConnectionStrings__Default`、`GEMINI_API_KEY`、`Jwt__SigningKey`）。
 - **機密不進版控也不進 Terraform state**：Terraform 只建立 secret 本身，值用 `gcloud secrets versions add` 寫入。
 - **Schema 變更向後相容**：部署期間新舊版會同時存在，回滾也會跑回舊版。重新命名欄位要拆成 expand → migrate → contract 三次發版。
 - **正式資料不複製到低層環境**：真的需要時，先去識別化。

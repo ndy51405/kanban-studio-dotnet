@@ -1,5 +1,7 @@
 # Only the secret containers are managed here. Their values (versions) are added by hand
 # with `gcloud secrets versions add`, so no secret value ever enters Terraform state.
+# kanban-initial-password is no longer read: only Development seeds the default user now. It stays so that
+# applying this does not destroy the secret; remove it from the list once it is no longer wanted.
 locals {
   secrets = ["kanban-db-conn", "gemini-api-key", "kanban-initial-password", "jwt-signing-key"]
 }
