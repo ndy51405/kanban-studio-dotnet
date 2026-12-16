@@ -107,7 +107,7 @@ export const NewCardForm = ({ onAdd, cardLimitReached = false }: NewCardFormProp
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="group flex w-full items-center justify-center rounded-(--radius-card) border border-dashed border-(--column-line) py-2.5 text-xs font-semibold tracking-wider text-(--column-action) transition-all duration-300 hover:border-(--column-action) hover:bg-[color-mix(in_srgb,var(--column-action)_8%,transparent)]"
+          className="add-card group flex w-full items-center justify-center rounded-(--radius-card) border border-dashed border-(--column-line) py-2.5 text-xs font-semibold tracking-wider text-(--column-action) transition-all duration-300 hover:border-(--column-action) hover:bg-[color-mix(in_srgb,var(--column-action)_8%,transparent)]"
           aria-label={t("newCard.open")}
           title={t("newCard.open")}
         >

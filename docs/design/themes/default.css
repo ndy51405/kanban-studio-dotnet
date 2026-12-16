@@ -30,7 +30,7 @@
   --on-nav: var(--ink);
 
   --ink: #13294b;                /* deep navy, 14.3:1 on --card */
-  --ink-muted: #4c5a70;          /* 6.9:1 on --card, 5.9:1 on --column */
+  --ink-muted: #4a576d;          /* 7.1:1 on --card, 6.1:1 on --column */
   --line: rgba(19, 41, 75, 0.12);
   --line-strong: rgba(19, 41, 75, 0.24);
 

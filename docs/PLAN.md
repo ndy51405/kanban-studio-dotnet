@@ -53,7 +53,7 @@ flowchart LR
 | P3 | 前端品質 | ❌ | 見 4.6 |
 | P3 | CI/CD 與多環境 | 🟡 | 已自動部署；缺 E2E、安全掃描、staging、canary，見 4.7 |
 | P3 | 基礎建設即程式碼 | ✅ | 單一環境；CI 尚未跑 `terraform plan` |
-| — | 主題、多語系、訪客登入 | 🟡 | 樣稿與決策完成，等待確認後實作，見 4.8 |
+| — | 主題、多語系、訪客登入 | 🟡 | PR 1～5 完成（架構與四個主題），剩 PR 6 訪客登入，見 4.8 |
 
 ---
 
@@ -180,35 +180,35 @@ flowchart LR
 
 #### PR 1：主題架構、導覽列、多語系、Preferences
 
-- [ ] 主題架構（ADR 0001）：
+- [x] 主題架構（ADR 0001）：
   - 建立 `src/themes/`：`registry.ts`（`id`、`labelKey`、`swatch`、`colorScheme`）、`tokens.css`（token 契約，內容以 `docs/design/mock.css` 開頭為準），以及各主題的 CSS。
   - 所有元件的 `var(--navy-dark)` 這類顏色名稱改成語意 token；放在欄位上的文字用 `--on-column`，放在導覽列上的文字用 `--on-nav`。
   - 這個 PR 先把現在的外觀原樣搬成 `themes/default.css`，讓重構前後可以截圖比對，確認外觀沒有改變；新的預設主題設計在 PR 2 才換上。
-- [ ] 主題測試（Vitest）：
+- [x] 主題測試（Vitest）：
   - 讀取每份 `themes/*.css`，檢查契約裡的 token 都有設定。
   - 計算每一組文字／背景的對比必須大於等於 4.5:1：ink 與 ink-muted 放在 panel、card、field 上，on-nav 放在 nav 上，on-column 與 on-column-muted 放在 column 上，accent-ink 放在 accent 上，link 放在 card 上。
   - 註冊表裡的每個 id 都要有對應的 CSS 檔，每個 CSS 檔也都要出現在註冊表裡。
-- [ ] 置頂導覽列元件 `AppNav`：
+- [x] 置頂導覽列元件 `AppNav`：
   - 左邊是品牌「Andy's Kanban Studio」。
   - 右邊依序是語系切換（中／EN）、主題選單（選項由註冊表產生），登入後再加上使用者選單（登出）。
   - 使用者選單的按鈕上顯示目前的使用者名稱，Guest 則顯示「訪客」。Guest 的「儲存為正式帳號」只放在這個下拉選單裡，導覽列上不另外放標記或按鈕。
   - 寬度 720px 以下時，語系和主題收進一個按鈕。
   - 登出從看板 header 移到使用者選單。
   - 拿掉看板 header 的「Single Board Kanban」標籤和 AI 側欄的「AI Assistant」標籤，看板大標題維持「Kanban Studio」。
-- [ ] 型別字典 i18n：
+- [x] 型別字典 i18n：
   - 建立 `src/i18n/`：`zh-TW.ts`、`en.ts`、`I18nProvider`、`useT()`。
   - 所有前端字串都換成 `t()`。
   - 第一次進站時，`navigator.language` 開頭是 `zh` 就用中文。
-- [ ] `ThemeProvider`：
+- [x] `ThemeProvider`：
   - 在 `<html>` 設定 `data-theme`；遇到不認得的 id 時改用預設主題。
   - 第一次進站、而且沒有任何設定時，系統是深色模式就用太空主題，否則用預設主題。
-- [ ] 後端：
+- [x] 後端：
   - `Users` 加上 `Theme`、`Locale` 兩個可以是空值的欄位（migration）。
   - 登入和註冊的回應帶上 `preferences`。
   - 新增 `PUT /api/me/preferences`。`theme` 只檢查格式 `^[a-z][a-z0-9-]{1,31}$`，不維護主題清單；`locale` 必須是 `zh-TW` 或 `en`。
   - 前端如何合併本機和伺服器的值，見 ADR 0003。
-- [ ] `BoardSeed` 加上 `zh-TW` 版本，譯文以 `docs/design/mock.js` 的 `SAMPLE` 為準。註冊和 `POST /api/kanban/reset` 的 body 帶上 `locale`（ADR 0004）。
-- [ ] 聊天請求帶上 `locale`，系統指令要求 AI 用同一種語言回覆。
+- [x] `BoardSeed` 加上 `zh-TW` 版本，譯文以 `docs/design/mock.js` 的 `SAMPLE` 為準。註冊和 `POST /api/kanban/reset` 的 body 帶上 `locale`（ADR 0004）。
+- [x] 聊天請求帶上 `locale`，系統指令要求 AI 用同一種語言回覆。
 - 驗收：
   - 現有測試全部通過。
   - 新增 i18n、preferences API、種子資料語系和主題契約的測試。
@@ -216,33 +216,33 @@ flowchart LR
 
 #### PR 2：新的預設主題
 
-- [ ] 把 `themes/default.css` 換成新設計：淺卡其色底加製圖紙點格，panel 和卡片是暖白色，墨色是深藍 `#13294b`，主要按鈕是深藍底配暖白字，欄位標記是黃銅色加深藍的索引標籤，標題字型 Manrope。
+- [x] 把 `themes/default.css` 換成新設計：淺卡其色底加製圖紙點格，panel 和卡片是暖白色，墨色是深藍 `#13294b`，主要按鈕是深藍底配暖白字，欄位標記是黃銅色加深藍的索引標籤，標題字型 Manrope。
 - 驗收：主題測試通過（所有文字對比都在 5.9:1 以上），拖放、編輯、AI 側欄都正常。
 
 #### PR 3：摺紙主題
 
-- [ ] `themes/origami.css`：卡其色牛皮紙底加纖維紋理、對角摺痕、卡片右上角的摺角、摺起的橘色紙片標記，圓角 2～6px，標題字型 Bricolage Grotesque。
-- [ ] 裝飾圖：紙鶴（`origami-crane.svg`）、紙片（`origami-sheets.svg`）。
+- [x] `themes/origami.css`：卡其色牛皮紙底加纖維紋理、對角摺痕、卡片右上角的摺角、摺起的橘色紙片標記，圓角 2～6px，標題字型 Bricolage Grotesque。
+- [x] 裝飾圖：紙鶴（`origami-crane.svg`）、紙片（`origami-sheets.svg`）。
 - 驗收：主題測試通過。
 
 #### PR 4：太空主題
 
-- [ ] `themes/space.css`：
+- [x] `themes/space.css`：
   - 藏青色底加靜態星空，少數亮星緩慢閃爍（`prefers-reduced-motion` 時停止）。
   - 卡片用藍灰色 `#2c3d59`，和夜空背景區隔開。
   - 軌道環形的欄位標記，藍綠色主要按鈕配藏青色文字，標題字型 Sora。
   - 不使用彩色光暈陰影。
-- [ ] 裝飾圖：行星（`space-planet.svg`）、衛星（`space-moon.svg`）。
+- [x] 裝飾圖：行星（`space-planet.svg`）、衛星（`space-moon.svg`）。
 - 驗收：主題測試通過；`color-scheme: dark` 讓捲軸和表單控制項也變成深色。
 
 #### PR 5：森林主題
 
-- [ ] `themes/forest.css`：
+- [x] `themes/forest.css`：
   - 綠色分層：越深越遠。最深的松綠是底，往上依序是苔綠色的欄位、地衣色的 panel、樺樹皮色的卡片。
   - 咖啡色用在樹皮色的導覽列和所有文字。
   - 卡片是一角較圓的葉片形狀，帶淡淡的樹皮紋理；欄位標記是兩片蕨葉。
   - 標題字型 Alegreya Sans。
-- [ ] 裝飾圖：可以水平重複的多層樹林剪影（`forest-treeline.svg`）、葉枝（`forest-leaves.svg`）。
+- [x] 裝飾圖：可以水平重複的多層樹林剪影（`forest-treeline.svg`）、葉枝（`forest-leaves.svg`）。
 - 驗收：主題測試通過。另外確認新增主題的流程只動到主題 CSS、註冊表和圖檔三個地方，作為 ADR 0001 的實證。
 
 #### PR 6：訪客登入（ADR 0005）
