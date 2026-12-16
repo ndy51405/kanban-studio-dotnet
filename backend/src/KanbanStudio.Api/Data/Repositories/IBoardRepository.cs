@@ -22,6 +22,9 @@ public interface IBoardRepository
     /// </summary>
     Task<BoardData?> UndoAiChangeAsync(CancellationToken ct = default);
 
-    /// <summary>Replaces the board with the sample data. Returns the new board, or null if the tenant has none.</summary>
-    Task<BoardData?> ResetAsync(CancellationToken ct = default);
+    /// <summary>
+    /// Replaces the board with the sample data in <paramref name="locale"/>. Returns the new board, or null if the
+    /// tenant has none.
+    /// </summary>
+    Task<BoardData?> ResetAsync(string? locale, CancellationToken ct = default);
 }

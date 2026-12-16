@@ -138,15 +138,6 @@ describe("KanbanBoard", () => {
     expect(within(card).getByText("Align roadmap themes")).toBeInTheDocument();
     expect(screen.queryByText("Discarded")).not.toBeInTheDocument();
   });
-
-  it("calls onLogout when clicking the Log out button", async () => {
-    const handleLogout = vi.fn();
-    render(<KanbanBoard onLogout={handleLogout} />);
-    await screen.findAllByTestId(/column-/i);
-    const logoutButton = screen.getByRole("button", { name: /log out/i });
-    await userEvent.click(logoutButton);
-    expect(handleLogout).toHaveBeenCalledTimes(1);
-  });
 });
 
 describe("KanbanBoard reset", () => {

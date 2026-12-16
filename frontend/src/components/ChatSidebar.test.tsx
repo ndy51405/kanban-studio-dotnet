@@ -175,7 +175,7 @@ describe("ChatSidebar", () => {
       expect(input).toHaveAttribute("maxLength", "10");
 
       await userEvent.type(input, "Hello");
-      expect(screen.getByText("5 / 10")).toHaveClass("text-[var(--gray-text)]");
+      expect(screen.getByText("5 / 10")).toHaveClass("text-(--ink-muted)");
 
       await userEvent.type(input, " the");
       expect(screen.getByText("9 / 10")).toHaveClass("text-amber-600");
@@ -183,7 +183,7 @@ describe("ChatSidebar", () => {
       // Typing past the limit is cut off by maxLength.
       await userEvent.type(input, "re, friend");
       expect(input).toHaveValue("Hello ther");
-      expect(screen.getByText("10 / 10")).toHaveClass("text-red-600");
+      expect(screen.getByText("10 / 10")).toHaveClass("text-(--danger-ink)");
     });
   });
 
@@ -285,13 +285,14 @@ describe("ChatSidebar", () => {
       await screen.findByText("r2");
 
       expect(chatBodies()).toEqual([
-        { message: "m1", history: [] },
+        { message: "m1", history: [], locale: "en" },
         {
           message: "m2",
           history: [
             { role: "user", content: "m1" },
             { role: "assistant", content: "r1" },
           ],
+          locale: "en",
         },
       ]);
       // Four messages now, of which the next request carries the last two.
@@ -318,6 +319,7 @@ describe("ChatSidebar", () => {
       expect(chatBodies()[1]).toEqual({
         message: "next",
         history: [{ role: "assistant", content: "reply-one" }],
+        locale: "en",
       });
     });
   });

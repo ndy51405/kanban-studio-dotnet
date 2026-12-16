@@ -17,14 +17,14 @@ public class UserRepository : IUserRepository
     public Task<User?> GetByUsernameAsync(string username, CancellationToken ct = default) =>
         _db.Users.IgnoreQueryFilters().AsNoTracking().SingleOrDefaultAsync(u => u.Username == username, ct);
 
-    public async Task<User?> RegisterAsync(string username, string passwordHash, CancellationToken ct = default)
+    public async Task<User?> RegisterAsync(string username, string passwordHash, string? locale, CancellationToken ct = default)
     {
         if (await _db.Users.IgnoreQueryFilters().AnyAsync(u => u.Username == username, ct))
         {
             return null;
         }
 
-        var user = TenantProvisioning.AddTenantWithOwner(_db, username, passwordHash);
+        var user = TenantProvisioning.AddTenantWithOwner(_db, username, passwordHash, locale);
         try
         {
             await _db.SaveChangesAsync(ct);
@@ -35,6 +35,21 @@ public class UserRepository : IUserRepository
             _db.ChangeTracker.Clear();
             return null;
         }
+        return user;
+    }
+
+    // The tenant query filter applies, so a token can only change users of its own tenant.
+    public async Task<User?> UpdatePreferencesAsync(long userId, string? theme, string? locale, CancellationToken ct = default)
+    {
+        var user = await _db.Users.SingleOrDefaultAsync(u => u.Id == userId, ct);
+        if (user == null)
+        {
+            return null;
+        }
+
+        user.Theme = theme;
+        user.Locale = locale;
+        await _db.SaveChangesAsync(ct);
         return user;
     }
 }

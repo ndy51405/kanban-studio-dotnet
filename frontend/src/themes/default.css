@@ -1,0 +1,62 @@
+/*
+ * DEFAULT — today's look, carried over unchanged into the Theme contract (contract.ts).
+ * Also set on :root, so it is the fallback for any token another theme leaves out.
+ * PR 2 of docs/PLAN.md 4.8 replaces these values with the light khaki and navy redesign.
+ */
+:root,
+[data-theme="default"] {
+  --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, "PingFang TC",
+    "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+  --font-display: var(--font-body);
+
+  --bg: #f7f8fb;
+  --nav: rgba(255, 255, 255, 0.86);
+  --on-nav: var(--ink);
+
+  --ink: #032147;
+  --ink-muted: #888888;
+  --line: rgba(3, 33, 71, 0.08);
+  --line-strong: rgba(3, 33, 71, 0.16);
+
+  --panel: rgba(255, 255, 255, 0.8);
+  --card: #ffffff;
+  --field: #f7f8fb;
+
+  --column: #ffffff;
+  --on-column: var(--ink);
+  --on-column-muted: var(--ink-muted);
+  --column-line: var(--line);
+  --column-action: #209dd7;
+
+  --accent: #753991;
+  --accent-ink: #ffffff;
+  --link: #209dd7;
+  --marker: #ecad0a;
+  --focus: #209dd7;
+
+  --danger-bg: #fef2f2;
+  --danger-line: #fecaca;
+  --danger-ink: #b91c1c;
+
+  --shadow-panel: 0 18px 40px rgba(3, 33, 71, 0.12);
+  --shadow-card: 0 12px 24px rgba(3, 33, 71, 0.08);
+  --shadow-card-hover: 0 16px 32px rgba(3, 33, 71, 0.14), 0 2px 6px rgba(3, 33, 71, 0.06);
+  --shadow-pop: 0 18px 40px rgba(3, 33, 71, 0.16);
+
+  --radius-panel: 32px;
+  --radius-column: 24px;
+  --radius-card: 16px;
+  --radius-control: 16px;
+  --radius-small: 12px;
+  color-scheme: light;
+}
+
+/* The two soft colour pools in the corners. */
+[data-theme="default"] .deco-a {
+  left: 0; top: 0; width: 420px; height: 420px; transform: translate(-33%, -33%); border-radius: 50%;
+  background: radial-gradient(circle, rgba(32, 157, 215, 0.25) 0%, rgba(32, 157, 215, 0.05) 55%, transparent 70%);
+}
+[data-theme="default"] .deco-b {
+  right: 0; bottom: 0; width: 520px; height: 520px; transform: translate(25%, 25%); border-radius: 50%;
+  background: radial-gradient(circle, rgba(117, 57, 145, 0.18) 0%, rgba(117, 57, 145, 0.05) 55%, transparent 75%);
+}

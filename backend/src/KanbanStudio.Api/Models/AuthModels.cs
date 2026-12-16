@@ -22,6 +22,10 @@ public class LoginResponse
 
     [JsonPropertyName("expiresAt")]
     public DateTimeOffset ExpiresAt { get; set; }
+
+    /// <summary>The user's saved Theme and Locale; each is null when never chosen (docs/adr/0003).</summary>
+    [JsonPropertyName("preferences")]
+    public Preferences Preferences { get; set; } = new();
 }
 
 public class RegisterRequest
@@ -31,4 +35,18 @@ public class RegisterRequest
 
     [JsonPropertyName("password")]
     public string Password { get; set; } = string.Empty;
+
+    /// <summary>The interface Locale at sign-up; the Sample Board is written in it (docs/adr/0004).</summary>
+    [JsonPropertyName("locale")]
+    public string? Locale { get; set; }
+}
+
+/// <summary>A user's Theme and Locale. Also the body of <c>PUT /api/me/preferences</c>, which replaces both.</summary>
+public class Preferences
+{
+    [JsonPropertyName("theme")]
+    public string? Theme { get; set; }
+
+    [JsonPropertyName("locale")]
+    public string? Locale { get; set; }
 }

@@ -57,13 +57,13 @@ public class BoardRepository : IBoardRepository
         return JsonSerializer.Deserialize<BoardData>(previous);
     }
 
-    public async Task<BoardData?> ResetAsync(CancellationToken ct = default)
+    public async Task<BoardData?> ResetAsync(string? locale, CancellationToken ct = default)
     {
         var board = await _db.Boards.SingleOrDefaultAsync(ct);
         if (board == null) return null;
 
         // A reset is a fresh start: there is no AI change left to undo.
-        var sample = BoardSeed.Create();
+        var sample = BoardSeed.Create(locale);
         board.BoardJson = JsonSerializer.Serialize(sample);
         board.PreviousBoardJson = null;
         board.UpdatedAt = DateTimeOffset.UtcNow;

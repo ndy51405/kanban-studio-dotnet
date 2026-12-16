@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using KanbanStudio.Api.Controllers;
 using KanbanStudio.Api.Limits;
+using KanbanStudio.Api.Localization;
 using KanbanStudio.Api.Models;
 using Microsoft.Extensions.Options;
 
@@ -41,6 +42,11 @@ public class GeminiChatService : IAIChatService
         """;
 
     private const string ApiKeyHeader = "x-goog-api-key";
+
+    /// <summary>The second system part: which language to write in. Cards the user wrote keep their own words.</summary>
+    public static string LanguageInstruction(string locale) => Locales.Normalize(locale) == Locales.ZhTw
+        ? "Language: the user's interface is in Traditional Chinese (zh-TW). Write 'reply' in Traditional Chinese, and write the titles and details of cards you create in Traditional Chinese unless the user asks otherwise. Never translate existing cards or columns unless asked."
+        : "Language: the user's interface is in English. Write 'reply' in English, and write the titles and details of cards you create in English unless the user asks otherwise. Never translate existing cards or columns unless asked.";
 
     private readonly HttpClient _httpClient;
     private readonly IConfiguration _configuration;
@@ -118,19 +124,19 @@ public class GeminiChatService : IAIChatService
             ?? DefaultModel;
     }
 
-    public async Task<AIChatResponse> ChatAsync(string message, List<ChatMessage> history, BoardData currentBoard, CancellationToken cancellationToken = default)
+    public async Task<AIChatResponse> ChatAsync(string message, List<ChatMessage> history, BoardData currentBoard, string locale, CancellationToken cancellationToken = default)
     {
         var apiKey = GetApiKey();
         var model = GetModel();
 
         try
         {
-            return await CallGeminiAsync(model, apiKey, message, history, currentBoard, cancellationToken);
+            return await CallGeminiAsync(model, apiKey, message, history, currentBoard, locale, cancellationToken);
         }
         catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.ServiceUnavailable && model != FallbackModel)
         {
             _logger.LogWarning("Gemini model {Model} returned 503 Service Unavailable, retrying with fallback model {FallbackModel}", model, FallbackModel);
-            return await CallGeminiAsync(FallbackModel, apiKey, message, history, currentBoard, cancellationToken);
+            return await CallGeminiAsync(FallbackModel, apiKey, message, history, currentBoard, locale, cancellationToken);
         }
     }
 
@@ -140,6 +146,7 @@ public class GeminiChatService : IAIChatService
         string message,
         List<ChatMessage> history,
         BoardData currentBoard,
+        string locale,
         CancellationToken cancellationToken)
     {
         var requestBody = new
@@ -148,7 +155,8 @@ public class GeminiChatService : IAIChatService
             {
                 parts = new object[]
                 {
-                    new { text = SystemInstruction }
+                    new { text = SystemInstruction },
+                    new { text = LanguageInstruction(locale) }
                 }
             },
             contents = BuildContents(message, history, currentBoard),

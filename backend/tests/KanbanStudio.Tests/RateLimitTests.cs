@@ -9,7 +9,7 @@ public class RateLimitTests
 {
     private sealed class EchoChatService : IAIChatService
     {
-        public Task<AIChatResponse> ChatAsync(string message, List<ChatMessage> history, BoardData currentBoard, CancellationToken cancellationToken = default) =>
+        public Task<AIChatResponse> ChatAsync(string message, List<ChatMessage> history, BoardData currentBoard, string locale, CancellationToken cancellationToken = default) =>
             Task.FromResult(new AIChatResponse { Reply = "ok" });
     }
 

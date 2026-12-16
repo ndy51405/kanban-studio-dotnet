@@ -3,6 +3,7 @@ using KanbanStudio.Api.Auth;
 using KanbanStudio.Api.Data;
 using KanbanStudio.Api.Data.Entities;
 using KanbanStudio.Api.Data.Repositories;
+using KanbanStudio.Api.Localization;
 using KanbanStudio.Api.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -59,7 +60,7 @@ public partial class AuthController : ControllerBase
             return UnprocessableEntity(new { detail = $"Password must be {MinPasswordLength}-{MaxPasswordLength} characters." });
         }
 
-        var user = await _users.RegisterAsync(username, PasswordHasher.Hash(password), ct);
+        var user = await _users.RegisterAsync(username, PasswordHasher.Hash(password), Locales.Normalize(payload.Locale), ct);
         if (user == null)
         {
             return Conflict(new { detail = "That username is already taken." });
@@ -71,7 +72,13 @@ public partial class AuthController : ControllerBase
     private LoginResponse SignedIn(User user)
     {
         var issued = _tokens.Issue(user);
-        return new LoginResponse { Username = user.Username, Token = issued.Token, ExpiresAt = issued.ExpiresAt };
+        return new LoginResponse
+        {
+            Username = user.Username,
+            Token = issued.Token,
+            ExpiresAt = issued.ExpiresAt,
+            Preferences = new Preferences { Theme = user.Theme, Locale = user.Locale },
+        };
     }
 
     private ObjectResult InvalidCredentials() =>

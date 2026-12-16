@@ -1,8 +1,15 @@
 import type { BoardData } from "./kanban";
+import type { Locale } from "@/i18n";
+import type { ServerPreferences } from "@/preferences/preferences";
 
 export interface LoginPayload {
   username: string;
   password: string;
+}
+
+export interface RegisterPayload extends LoginPayload {
+  /** The interface Locale; the new Sample Board is written in it. */
+  locale: Locale;
 }
 
 /** What the API returns on sign-in: the JWT to send as a Bearer token. */
@@ -10,6 +17,8 @@ export interface Session {
   username: string;
   token: string;
   expiresAt: string;
+  /** The user's saved Theme and Locale at sign-in; each is null when never chosen. */
+  preferences?: ServerPreferences;
 }
 
 export const SESSION_STORAGE_KEY = "kanban_session";
@@ -88,7 +97,7 @@ export async function loginUser(payload: LoginPayload): Promise<Session> {
   return res.json();
 }
 
-export async function registerUser(payload: LoginPayload): Promise<Session> {
+export async function registerUser(payload: RegisterPayload): Promise<Session> {
   const res = await fetch("/api/auth/register", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -132,6 +141,8 @@ export interface ChatMessage {
 export interface AIChatRequest {
   message: string;
   history?: ChatMessage[];
+  /** The interface Locale; the AI replies in it. */
+  locale?: Locale;
 }
 
 /** The signed-in tenant's AI chat quota and the chat limits (GET /api/chat/usage). */
@@ -194,9 +205,13 @@ export async function sendChatMessage(
   return res.json();
 }
 
-/** Replaces the signed-in tenant's board with the sample data and returns it. */
-export async function resetKanbanBoard(): Promise<BoardData> {
-  const res = await authFetch("/api/kanban/reset", { method: "POST" });
+/** Replaces the signed-in tenant's board with the sample data, written in `locale`, and returns it. */
+export async function resetKanbanBoard(locale: Locale): Promise<BoardData> {
+  const res = await authFetch("/api/kanban/reset", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ locale }),
+  });
   if (!res.ok) {
     throw await errorFrom(res, "Failed to reset the board");
   }
@@ -211,6 +226,19 @@ export async function undoAiBoardChange(): Promise<BoardData> {
   const res = await authFetch("/api/kanban/undo-ai", { method: "POST" });
   if (!res.ok) {
     throw await errorFrom(res, "There is no AI change to undo.");
+  }
+  return res.json();
+}
+
+/** Replaces the signed-in user's saved Theme and Locale (docs/adr/0003). */
+export async function savePreferences(preferences: ServerPreferences): Promise<ServerPreferences> {
+  const res = await authFetch("/api/me/preferences", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(preferences),
+  });
+  if (!res.ok) {
+    throw await errorFrom(res, "Failed to save preferences");
   }
   return res.json();
 }

@@ -12,8 +12,12 @@ public class ChatApiTests
     {
         public Func<string, List<ChatMessage>, BoardData, Task<AIChatResponse>>? Handler { get; set; }
 
-        public Task<AIChatResponse> ChatAsync(string message, List<ChatMessage> history, BoardData currentBoard, CancellationToken cancellationToken = default)
+        /// <summary>The locale of the last request.</summary>
+        public string? LastLocale { get; private set; }
+
+        public Task<AIChatResponse> ChatAsync(string message, List<ChatMessage> history, BoardData currentBoard, string locale, CancellationToken cancellationToken = default)
         {
+            LastLocale = locale;
             if (Handler != null)
             {
                 return Handler(message, history, currentBoard);
@@ -56,6 +60,23 @@ public class ChatApiTests
         var board = await boardResponse.Content.ReadFromJsonAsync<BoardData>();
         Assert.NotNull(board);
         Assert.Equal(8, board.Cards.Count);
+    }
+
+    [Theory]
+    [InlineData("zh-TW", "zh-TW")]
+    [InlineData("en", "en")]
+    [InlineData(null, "en")]
+    [InlineData("fr", "en")]
+    public async Task Chat_PassesTheRequestLocaleToTheAi(string? sent, string expected)
+    {
+        var fakeService = new FakeChatService();
+        using var factory = new CustomWebApplicationFactory { MockChatService = fakeService };
+        var client = await factory.CreateAuthenticatedClientAsync();
+
+        var response = await client.PostAsJsonAsync("/api/chat", new AIChatRequest { Message = "Hi", Locale = sent });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(expected, fakeService.LastLocale);
     }
 
     [Fact]

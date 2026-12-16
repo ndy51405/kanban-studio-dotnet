@@ -15,18 +15,15 @@ import { ChatSidebar } from "@/components/ChatSidebar";
 import { createId, initialData, moveCard, type BoardData } from "@/lib/kanban";
 import { fetchKanbanBoard, resetKanbanBoard, updateKanbanBoard } from "@/lib/api";
 import { MAX_CARDS } from "@/lib/limits";
+import { usePreferences } from "@/preferences/PreferencesProvider";
 
 export interface KanbanBoardProps {
   user?: string;
-  onLogout?: () => void;
   initialBoard?: BoardData;
 }
 
-export const KanbanBoard = ({
-  user: _user,
-  onLogout,
-  initialBoard,
-}: KanbanBoardProps = {}) => {
+export const KanbanBoard = ({ user: _user, initialBoard }: KanbanBoardProps = {}) => {
+  const { locale, t } = usePreferences();
   const [board, setBoard] = useState<BoardData>(() => initialBoard || initialData);
   const [loading, setLoading] = useState(!initialBoard);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +45,7 @@ export const KanbanBoard = ({
       .catch((err) => {
         if (isMounted) {
           console.error("Failed to fetch board:", err);
-          setError("Failed to load latest board data. Using local state.");
+          setError(t("board.loadFailed"));
           setLoading(false);
         }
       });
@@ -56,6 +53,7 @@ export const KanbanBoard = ({
     return () => {
       isMounted = false;
     };
+    // Loads once per mount; a Locale change must not refetch.
   }, [initialBoard]);
 
   const persistBoard = (newBoard: BoardData) => {
@@ -63,23 +61,23 @@ export const KanbanBoard = ({
       console.error("Failed to persist board:", err);
       // A 422 names the limit that was broken (e.g. a title too long), so show it.
       const reason = err instanceof Error && err.message ? ` ${err.message}` : "";
-      setError(`Failed to save changes to the server.${reason}`);
+      setError(`${t("board.saveFailed")}${reason}`);
     });
   };
 
   const [resetting, setResetting] = useState(false);
 
   const handleReset = async () => {
-    if (!window.confirm("Reset the board to the sample data? Your changes will be lost.")) {
+    if (!window.confirm(t("board.resetConfirm"))) {
       return;
     }
     setResetting(true);
     try {
-      setBoard(await resetKanbanBoard());
+      setBoard(await resetKanbanBoard(locale));
       setError(null);
     } catch (err) {
       console.error("Failed to reset board:", err);
-      setError("Failed to reset the board.");
+      setError(t("board.resetFailed"));
     } finally {
       setResetting(false);
     }
@@ -132,7 +130,7 @@ export const KanbanBoard = ({
 
   const handleAddCard = (columnId: string, title: string, details: string) => {
     if (cardLimitReached) {
-      setError(`The board already has ${MAX_CARDS} cards, the most it can hold.`);
+      setError(t("board.cardLimit", { max: MAX_CARDS }));
       return;
     }
     const id = createId("card");
@@ -141,7 +139,7 @@ export const KanbanBoard = ({
         ...prev,
         cards: {
           ...prev.cards,
-          [id]: { id, title, details: details || "No details yet." },
+          [id]: { id, title, details: details || t("board.noDetails") },
         },
         columns: prev.columns.map((column) =>
           column.id === columnId
@@ -181,7 +179,7 @@ export const KanbanBoard = ({
         ...prev,
         cards: {
           ...prev.cards,
-          [cardId]: { id: cardId, title, details: details || "No details yet." },
+          [cardId]: { id: cardId, title, details: details || t("board.noDetails") },
         },
       };
       persistBoard(updated);
@@ -193,81 +191,60 @@ export const KanbanBoard = ({
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--surface)]">
+      <div className="relative z-[1] flex min-h-[calc(100vh-4rem)] items-center justify-center">
         <div className="text-center">
-          <h1 className="font-display text-2xl font-semibold text-[var(--navy-dark)]">
-            Kanban Studio
-          </h1>
-          <p className="mt-2 text-xs font-semibold uppercase tracking-[0.25em] text-[var(--gray-text)]">
-            Loading board...
+          <h1 className="font-display text-2xl font-semibold text-(--ink)">{t("board.title")}</h1>
+          <p className="mt-2 text-xs font-semibold uppercase tracking-[0.25em] text-(--ink-muted)">
+            {t("board.loading")}
           </p>
         </div>
       </div>
     );
   }
 
-  return (
-    <div className="relative overflow-hidden">
-      <div className="pointer-events-none absolute left-0 top-0 h-[420px] w-[420px] -translate-x-1/3 -translate-y-1/3 rounded-full bg-[radial-gradient(circle,_rgba(32,157,215,0.25)_0%,_rgba(32,157,215,0.05)_55%,_transparent_70%)]" />
-      <div className="pointer-events-none absolute bottom-0 right-0 h-[520px] w-[520px] translate-x-1/4 translate-y-1/4 rounded-full bg-[radial-gradient(circle,_rgba(117,57,145,0.18)_0%,_rgba(117,57,145,0.05)_55%,_transparent_75%)]" />
+  const secondaryButtonClass =
+    "btn rounded-(--radius-control) border border-(--line) bg-(--card) px-5 py-4 text-xs font-semibold uppercase tracking-[0.2em] text-(--ink) shadow-sm transition hover:bg-(--field) focus:outline-none focus:ring-2 focus:ring-(--focus) disabled:opacity-50";
 
-      <main className="relative mx-auto flex min-h-screen max-w-[1500px] flex-col gap-10 px-6 pb-16 pt-12">
-        <header className="flex flex-col gap-6 rounded-[32px] border border-[var(--stroke)] bg-white/80 p-8 shadow-[var(--shadow)] backdrop-blur">
+  return (
+    <div className="relative">
+      <main className="relative z-[1] mx-auto flex min-h-[calc(100vh-4rem)] max-w-[1500px] flex-col gap-10 px-6 pb-16 pt-10 max-[720px]:gap-6 max-[720px]:px-3.5">
+        <header className="panel board-head flex flex-col gap-6 rounded-(--radius-panel) border border-(--line) bg-(--panel) p-8 shadow-(--shadow-panel) backdrop-blur max-[720px]:p-6">
           {error ? (
             <div
               role="alert"
-              className="flex items-center justify-between rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700"
+              className="flex items-center justify-between rounded-(--radius-control) border border-(--danger-line) bg-(--danger-bg) px-4 py-3 text-xs font-medium text-(--danger-ink)"
             >
               <span>{error}</span>
               <button
                 type="button"
                 onClick={() => setError(null)}
-                className="ml-4 font-bold text-red-700 hover:opacity-70"
+                className="ml-4 font-bold text-(--danger-ink) hover:opacity-70"
               >
-                Dismiss
+                {t("board.dismiss")}
               </button>
             </div>
           ) : null}
 
           <div className="flex flex-wrap items-start justify-between gap-6">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.35em] text-[var(--gray-text)]">
-                Single Board Kanban
-              </p>
-              <h1 className="mt-3 font-display text-4xl font-semibold text-[var(--navy-dark)]">
-                Kanban Studio
+              <h1 className="font-display text-4xl font-semibold text-(--ink) max-[720px]:text-[28px]">
+                {t("board.title")}
               </h1>
-              <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--gray-text)]">
-                Keep momentum visible. Rename columns, drag cards between stages,
-                and capture quick notes without getting buried in settings.
-              </p>
+              <p className="mt-3 max-w-xl text-sm leading-6 text-(--ink-muted)">{t("board.description")}</p>
             </div>
             <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
               <button
                 type="button"
                 onClick={() => setIsChatOpen((prev) => !prev)}
-                className="flex items-center gap-2 rounded-2xl border border-[var(--stroke)] bg-white px-5 py-4 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--navy-dark)] shadow-sm transition hover:bg-[var(--surface)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-blue)]"
+                aria-expanded={isChatOpen}
+                className={`${secondaryButtonClass} flex items-center gap-2`}
               >
-                <span className="h-2 w-2 rounded-full bg-[var(--accent-yellow)]" />
-                AI Assistant
+                <span className="dot h-2 w-2 rounded-full bg-(--marker)" aria-hidden="true" />
+                {t("board.aiAssistant")}
               </button>
-              <button
-                type="button"
-                onClick={handleReset}
-                disabled={resetting}
-                className="rounded-2xl border border-[var(--stroke)] bg-white px-5 py-4 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--navy-dark)] shadow-sm transition hover:bg-[var(--surface)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-blue)] disabled:opacity-50"
-              >
-                {resetting ? "Resetting..." : "Reset to sample"}
+              <button type="button" onClick={handleReset} disabled={resetting} className={secondaryButtonClass}>
+                {resetting ? t("board.resetting") : t("board.reset")}
               </button>
-              {onLogout ? (
-                <button
-                  type="button"
-                  onClick={onLogout}
-                  className="rounded-2xl border border-[var(--stroke)] bg-white px-5 py-4 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--navy-dark)] shadow-sm transition hover:bg-[var(--surface)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-blue)]"
-                >
-                  Log out
-                </button>
-              ) : null}
             </div>
           </div>
         </header>
