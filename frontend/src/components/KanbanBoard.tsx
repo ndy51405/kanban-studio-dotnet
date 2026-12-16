@@ -5,13 +5,13 @@ import {
   PointerSensor,
   useSensor,
   useSensors,
-  closestCorners,
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
 import { ChatSidebar } from "@/components/ChatSidebar";
+import { boardCollisionDetection } from "@/lib/collision";
 import { createId, initialData, moveCard, type BoardData } from "@/lib/kanban";
 import { fetchKanbanBoard, resetKanbanBoard, updateKanbanBoard } from "@/lib/api";
 import { MAX_CARDS } from "@/lib/limits";
@@ -90,6 +90,11 @@ export const KanbanBoard = ({ user: _user, initialBoard }: KanbanBoardProps = {}
   );
 
   const cardsById = useMemo(() => board.cards, [board.cards]);
+
+  const collisionDetection = useMemo(() => {
+    const columnIds = new Set<string | number>(board.columns.map((column) => column.id));
+    return boardCollisionDetection((id) => columnIds.has(id));
+  }, [board.columns]);
 
   const handleDragStart = (event: DragStartEvent) => {
     setActiveCardId(event.active.id as string);
@@ -251,7 +256,7 @@ export const KanbanBoard = ({ user: _user, initialBoard }: KanbanBoardProps = {}
 
         <DndContext
           sensors={sensors}
-          collisionDetection={closestCorners}
+          collisionDetection={collisionDetection}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
         >
