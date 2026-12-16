@@ -21,6 +21,7 @@ export interface ThemeDefinition {
 export const THEMES: readonly ThemeDefinition[] = [
   { id: "default", labelKey: "theme.default", swatch: ["#e9e2cf", "#13294b", "#b58f4f"], colorScheme: "light" },
   { id: "origami", labelKey: "theme.origami", swatch: ["#d6c69f", "#fbf6ea", "#ec7a2c"], colorScheme: "light" },
+  { id: "space", labelKey: "theme.space", swatch: ["#08142b", "#2c3d59", "#2fc6b7"], colorScheme: "dark" },
 ];
 
 export const DEFAULT_THEME_ID = "default";

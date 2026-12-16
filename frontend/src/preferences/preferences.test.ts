@@ -33,9 +33,13 @@ describe("effectiveTheme", () => {
     expect(effectiveTheme({ theme: "retired-theme" }, false)).toBe("default");
   });
 
-  it("uses Default with no choice while the dark Theme is not registered", () => {
+  it("follows the system with no choice: Space when it prefers dark, else Default", () => {
     expect(effectiveTheme({}, false)).toBe("default");
-    expect(effectiveTheme({}, true)).toBe("default");
+    expect(effectiveTheme({}, true)).toBe("space");
+  });
+
+  it("keeps a chosen light Theme on a dark system", () => {
+    expect(effectiveTheme({ theme: "origami" }, true)).toBe("origami");
   });
 });
 
