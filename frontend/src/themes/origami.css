@@ -110,8 +110,10 @@
 }
 [data-theme="origami"] .btn,
 [data-theme="origami"] .btn-primary,
+[data-theme="origami"] .btn-guest,
 [data-theme="origami"] .send { box-shadow: 0 1px 0 rgba(74, 56, 28, 0.18), 0 3px 6px -4px rgba(74, 56, 28, 0.5); }
 [data-theme="origami"] .btn-primary:active,
+[data-theme="origami"] .btn-guest:active,
 [data-theme="origami"] .btn:active { transform: translateY(1px); box-shadow: none; }
 [data-theme="origami"] .add-card { border-width: 1.5px; }
 [data-theme="origami"] .msg.user { border-radius: 4px 4px 0 4px; }
