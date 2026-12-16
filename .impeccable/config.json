@@ -1,0 +1,71 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "radial-spotlight-glow",
+        "value": "*",
+        "files": [
+          "docs/design"
+        ],
+        "createdAt": "2026-12-16T04:03:50.844Z",
+        "reason": "Default theme's existing background blobs, preserved unchanged by brand commitment (PRODUCT.md)"
+      },
+      {
+        "rule": "shape-assembled-illustration",
+        "value": "*",
+        "files": [
+          "docs/design"
+        ],
+        "createdAt": "2026-12-16T04:03:51.080Z",
+        "reason": "Origami pieces are drawn as flat folded planes on purpose: that is how folded paper looks"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "docs/design"
+        ],
+        "createdAt": "2026-12-16T04:03:55.395Z",
+        "reason": "Default theme's navy-tinted elevation shadow on its light page; the static scan pairs it with the Space theme's dark ground"
+      },
+      {
+        "rule": "radial-spotlight-glow",
+        "value": "*",
+        "files": [
+          "docs/design/*.html"
+        ],
+        "createdAt": "2026-12-16T04:05:02.224Z",
+        "reason": "Default theme's existing background blobs, preserved unchanged (PRODUCT.md brand commitment)"
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "docs/design/*.html"
+        ],
+        "createdAt": "2026-12-16T04:05:02.351Z",
+        "reason": "1-2px star dots of the Space star field, not a wash"
+      },
+      {
+        "rule": "shape-assembled-illustration",
+        "value": "*",
+        "files": [
+          "docs/design/*.html"
+        ],
+        "createdAt": "2026-12-16T04:05:06.499Z",
+        "reason": "Origami pieces are drawn as flat folded planes on purpose"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "docs/design/*.html"
+        ],
+        "createdAt": "2026-12-16T04:05:06.667Z",
+        "reason": "Default theme's light-page shadow paired by the static scan with the Space dark ground"
+      }
+    ]
+  }
+}

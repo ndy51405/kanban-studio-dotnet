@@ -53,6 +53,7 @@ flowchart LR
 | P3 | 前端品質 | ❌ | 見 4.6 |
 | P3 | CI/CD 與多環境 | 🟡 | 已自動部署；缺 E2E、安全掃描、staging、canary，見 4.7 |
 | P3 | 基礎建設即程式碼 | ✅ | 單一環境；CI 尚未跑 `terraform plan` |
+| — | 主題、多語系、訪客登入 | 🟡 | 樣稿與決策完成，等待確認後實作，見 4.8 |
 
 ---
 
@@ -147,7 +148,7 @@ flowchart LR
 
 - [ ] TanStack Query：伺服器狀態快取、樂觀更新、失敗時自動復原。
 - [ ] Error boundary、錯誤通知（toast）、離線提示。
-- [ ] 無障礙（WCAG 2.1 AA）：鍵盤拖放、ARIA live 公告；多語系（i18next）。
+- [ ] 無障礙（WCAG 2.1 AA）：鍵盤拖放、ARIA live 公告。多語系改在 4.8 處理，不用 i18next（見 ADR 0002）。
 
 ### 4.7 P3：CI/CD 與多環境
 
@@ -159,6 +160,114 @@ flowchart LR
 - [ ] GitHub Environment `production` 加上人工核准；canary（先 `--no-traffic --tag=canary`，再 10%，最後 100%）。
 - [ ] 基礎建設變更也走 PR：CI 跑 `terraform plan`，合併後才 `apply`；多環境時改成 module 加上各環境的 tfvars。
 - [ ] Migration 改成部署前用 Cloud Run Job 執行（見 5.2）。
+
+### 4.8 主題、多語系與訪客登入
+
+決策記錄在 [`docs/adr/0001`～`0005`](adr/)，用語定義在 [`GLOSSARY.md`](../GLOSSARY.md)。樣稿放在 [`docs/design/`](design/)，有 `default-`、`origami-`、`space-`、`forest-` 四個主題，每個主題各有 `login.html` 和 `board.html`。打開樣稿的方式：
+
+- 需要用 HTTP 伺服器打開。直接用瀏覽器開檔案時，腳本不會執行。
+- 主題選單可以即時切換四個主題，語系切換也可以使用。
+- 網址加 `?lang=en`，可以模擬用英文建立的看板；加 `#chat`，會打開 AI 側欄。
+
+樣稿的檔案結構就是正式程式要用的主題結構：
+
+- `mock.css`：共用的版面，開頭寫著 token 契約。
+- `themes/<id>.css`：一個主題一份檔案。
+- `themes/assets/`：主題的裝飾圖。
+- `mock.js` 裡的 `THEMES`：主題註冊表。
+
+依序拆成六個 PR。PR 2～5 是四個主題，彼此互不依賴，可以平行進行。PR 6 只依賴 PR 1 的導覽列。
+
+#### PR 1：主題架構、導覽列、多語系、Preferences
+
+- [ ] 主題架構（ADR 0001）：
+  - 建立 `src/themes/`：`registry.ts`（`id`、`labelKey`、`swatch`、`colorScheme`）、`tokens.css`（token 契約，內容以 `docs/design/mock.css` 開頭為準），以及各主題的 CSS。
+  - 所有元件的 `var(--navy-dark)` 這類顏色名稱改成語意 token；放在欄位上的文字用 `--on-column`，放在導覽列上的文字用 `--on-nav`。
+  - 這個 PR 先把現在的外觀原樣搬成 `themes/default.css`，讓重構前後可以截圖比對，確認外觀沒有改變；新的預設主題設計在 PR 2 才換上。
+- [ ] 主題測試（Vitest）：
+  - 讀取每份 `themes/*.css`，檢查契約裡的 token 都有設定。
+  - 計算每一組文字／背景的對比必須大於等於 4.5:1：ink 與 ink-muted 放在 panel、card、field 上，on-nav 放在 nav 上，on-column 與 on-column-muted 放在 column 上，accent-ink 放在 accent 上，link 放在 card 上。
+  - 註冊表裡的每個 id 都要有對應的 CSS 檔，每個 CSS 檔也都要出現在註冊表裡。
+- [ ] 置頂導覽列元件 `AppNav`：
+  - 左邊是品牌「Andy's Kanban Studio」。
+  - 右邊依序是語系切換（中／EN）、主題選單（選項由註冊表產生），登入後再加上使用者選單（登出）。
+  - 使用者選單的按鈕上顯示目前的使用者名稱，Guest 則顯示「訪客」。Guest 的「儲存為正式帳號」只放在這個下拉選單裡，導覽列上不另外放標記或按鈕。
+  - 寬度 720px 以下時，語系和主題收進一個按鈕。
+  - 登出從看板 header 移到使用者選單。
+  - 拿掉看板 header 的「Single Board Kanban」標籤和 AI 側欄的「AI Assistant」標籤，看板大標題維持「Kanban Studio」。
+- [ ] 型別字典 i18n：
+  - 建立 `src/i18n/`：`zh-TW.ts`、`en.ts`、`I18nProvider`、`useT()`。
+  - 所有前端字串都換成 `t()`。
+  - 第一次進站時，`navigator.language` 開頭是 `zh` 就用中文。
+- [ ] `ThemeProvider`：
+  - 在 `<html>` 設定 `data-theme`；遇到不認得的 id 時改用預設主題。
+  - 第一次進站、而且沒有任何設定時，系統是深色模式就用太空主題，否則用預設主題。
+- [ ] 後端：
+  - `Users` 加上 `Theme`、`Locale` 兩個可以是空值的欄位（migration）。
+  - 登入和註冊的回應帶上 `preferences`。
+  - 新增 `PUT /api/me/preferences`。`theme` 只檢查格式 `^[a-z][a-z0-9-]{1,31}$`，不維護主題清單；`locale` 必須是 `zh-TW` 或 `en`。
+  - 前端如何合併本機和伺服器的值，見 ADR 0003。
+- [ ] `BoardSeed` 加上 `zh-TW` 版本，譯文以 `docs/design/mock.js` 的 `SAMPLE` 為準。註冊和 `POST /api/kanban/reset` 的 body 帶上 `locale`（ADR 0004）。
+- [ ] 聊天請求帶上 `locale`，系統指令要求 AI 用同一種語言回覆。
+- 驗收：
+  - 現有測試全部通過。
+  - 新增 i18n、preferences API、種子資料語系和主題契約的測試。
+  - 截圖比對，確認外觀沒有改變。
+
+#### PR 2：新的預設主題
+
+- [ ] 把 `themes/default.css` 換成新設計：淺卡其色底加製圖紙點格，panel 和卡片是暖白色，墨色是深藍 `#13294b`，主要按鈕是深藍底配暖白字，欄位標記是黃銅色加深藍的索引標籤，標題字型 Manrope。
+- 驗收：主題測試通過（所有文字對比都在 5.9:1 以上），拖放、編輯、AI 側欄都正常。
+
+#### PR 3：摺紙主題
+
+- [ ] `themes/origami.css`：卡其色牛皮紙底加纖維紋理、對角摺痕、卡片右上角的摺角、摺起的橘色紙片標記，圓角 2～6px，標題字型 Bricolage Grotesque。
+- [ ] 裝飾圖：紙鶴（`origami-crane.svg`）、紙片（`origami-sheets.svg`）。
+- 驗收：主題測試通過。
+
+#### PR 4：太空主題
+
+- [ ] `themes/space.css`：
+  - 藏青色底加靜態星空，少數亮星緩慢閃爍（`prefers-reduced-motion` 時停止）。
+  - 卡片用藍灰色 `#2c3d59`，和夜空背景區隔開。
+  - 軌道環形的欄位標記，藍綠色主要按鈕配藏青色文字，標題字型 Sora。
+  - 不使用彩色光暈陰影。
+- [ ] 裝飾圖：行星（`space-planet.svg`）、衛星（`space-moon.svg`）。
+- 驗收：主題測試通過；`color-scheme: dark` 讓捲軸和表單控制項也變成深色。
+
+#### PR 5：森林主題
+
+- [ ] `themes/forest.css`：
+  - 綠色分層：越深越遠。最深的松綠是底，往上依序是苔綠色的欄位、地衣色的 panel、樺樹皮色的卡片。
+  - 咖啡色用在樹皮色的導覽列和所有文字。
+  - 卡片是一角較圓的葉片形狀，帶淡淡的樹皮紋理；欄位標記是兩片蕨葉。
+  - 標題字型 Alegreya Sans。
+- [ ] 裝飾圖：可以水平重複的多層樹林剪影（`forest-treeline.svg`）、葉枝（`forest-leaves.svg`）。
+- 驗收：主題測試通過。另外確認新增主題的流程只動到主題 CSS、註冊表和圖檔三個地方，作為 ADR 0001 的實證。
+
+#### PR 6：訪客登入（ADR 0005）
+
+- [ ] 後端：
+  - `Users` 加 `IsGuest` 欄位（migration）。
+  - 新增 `POST /api/auth/guest`（帶 `locale`）：建立 Tenant、User 和 Sample Board。名稱是 `guest-` 加 8 個隨機字元，撞名時重新產生。
+  - JWT 加上 `guest` claim。
+  - 拒絕 Guest 用密碼登入。
+- [ ] 新增 `POST /api/auth/upgrade`：只有 Guest 可以呼叫。設定使用者名稱和密碼後，同一列資料轉成正式帳號，並重新發 token。名稱被用掉時回 409。
+- [ ] 防止濫用：
+  - 沿用 `auth` 速率限制。
+  - 每個 IP 每天最多建立 20 個訪客（記憶體計數）。
+  - Guest 的 AI 每日額度是 10 次（`AiLimits:DailyPerGuestTenant`）。
+- [ ] 前端：
+  - 登入頁加上「以訪客身分試用」按鈕。
+  - 使用者選單裡的「儲存為正式帳號」會開啟升級表單。
+  - Guest 登出前要先確認。
+- 驗收：新增訪客的建立、隔離、升級、速率限制、額度和登出確認的測試；用 `guest-` 開頭的名稱註冊仍然可以成功。
+
+#### 新增主題的步驟（之後的主題都照這個做）
+
+1. 複製 `themes/default.css`，改名為 `themes/<id>.css`，選擇器改成 `[data-theme="<id>"]`，然後填入所有 token。想要特殊效果時，再加上裝飾 CSS 和圖檔。
+2. 在 `registry.ts` 加一筆資料，並在 `zh-TW.ts`、`en.ts` 加上主題名稱。
+3. 跑測試：token 契約、對比和註冊表的一致性都會自動檢查。
 
 ---
 

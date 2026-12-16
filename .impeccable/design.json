@@ -1,0 +1,870 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-16T04:45:44.849Z",
+  "title": "Design System: Andy's Kanban Studio",
+  "extensions": {
+    "colorMeta": {
+      "default-khaki-stock": {
+        "role": "neutral",
+        "displayName": "Khaki Stock (default)",
+        "canonical": "#e9e2cf",
+        "tonalRamp": [
+          "hsl(44 22% 15%)",
+          "hsl(44 37% 26%)",
+          "hsl(44 37% 37%)",
+          "hsl(44 37% 48%)",
+          "hsl(44 37% 60%)",
+          "hsl(44 37% 71%)",
+          "hsl(44 37% 83%)",
+          "hsl(44 22% 95%)"
+        ]
+      },
+      "default-warm-sheet": {
+        "role": "neutral",
+        "displayName": "Warm Sheet (default)",
+        "canonical": "#f7f3e9",
+        "tonalRamp": [
+          "hsl(43 28% 15%)",
+          "hsl(43 47% 26%)",
+          "hsl(43 47% 37%)",
+          "hsl(43 47% 48%)",
+          "hsl(43 47% 60%)",
+          "hsl(43 47% 71%)",
+          "hsl(43 47% 83%)",
+          "hsl(43 28% 95%)"
+        ]
+      },
+      "default-column-stock": {
+        "role": "neutral",
+        "displayName": "Column Stock (default)",
+        "canonical": "#f1ebdc",
+        "tonalRamp": [
+          "hsl(43 26% 15%)",
+          "hsl(43 43% 26%)",
+          "hsl(43 43% 37%)",
+          "hsl(43 43% 48%)",
+          "hsl(43 43% 60%)",
+          "hsl(43 43% 71%)",
+          "hsl(43 43% 83%)",
+          "hsl(43 26% 95%)"
+        ]
+      },
+      "default-card-white": {
+        "role": "neutral",
+        "displayName": "Card White (default)",
+        "canonical": "#fffdf8",
+        "tonalRamp": [
+          "hsl(43 60% 15%)",
+          "hsl(43 100% 26%)",
+          "hsl(43 100% 37%)",
+          "hsl(43 100% 48%)",
+          "hsl(43 100% 60%)",
+          "hsl(43 100% 71%)",
+          "hsl(43 100% 83%)",
+          "hsl(43 60% 95%)"
+        ]
+      },
+      "default-field": {
+        "role": "neutral",
+        "displayName": "Field (default)",
+        "canonical": "#f3eee2",
+        "tonalRamp": [
+          "hsl(42 25% 15%)",
+          "hsl(42 41% 26%)",
+          "hsl(42 41% 37%)",
+          "hsl(42 41% 48%)",
+          "hsl(42 41% 60%)",
+          "hsl(42 41% 71%)",
+          "hsl(42 41% 83%)",
+          "hsl(42 25% 95%)"
+        ]
+      },
+      "default-navy-ink": {
+        "role": "neutral-text",
+        "displayName": "Navy Ink (default)",
+        "canonical": "#13294b",
+        "tonalRamp": [
+          "hsl(216 36% 15%)",
+          "hsl(216 60% 26%)",
+          "hsl(216 60% 37%)",
+          "hsl(216 60% 48%)",
+          "hsl(216 60% 60%)",
+          "hsl(216 60% 71%)",
+          "hsl(216 60% 83%)",
+          "hsl(216 36% 95%)"
+        ]
+      },
+      "default-slate-muted": {
+        "role": "neutral-text",
+        "displayName": "Slate Muted (default)",
+        "canonical": "#4c5a70",
+        "tonalRamp": [
+          "hsl(217 11% 15%)",
+          "hsl(217 19% 26%)",
+          "hsl(217 19% 37%)",
+          "hsl(217 19% 48%)",
+          "hsl(217 19% 60%)",
+          "hsl(217 19% 71%)",
+          "hsl(217 19% 83%)",
+          "hsl(217 11% 95%)"
+        ]
+      },
+      "default-chart-blue": {
+        "role": "secondary",
+        "displayName": "Chart Blue (default)",
+        "canonical": "#275797",
+        "tonalRamp": [
+          "hsl(214 35% 15%)",
+          "hsl(214 59% 26%)",
+          "hsl(214 59% 37%)",
+          "hsl(214 59% 48%)",
+          "hsl(214 59% 60%)",
+          "hsl(214 59% 71%)",
+          "hsl(214 59% 83%)",
+          "hsl(214 35% 95%)"
+        ]
+      },
+      "default-brass": {
+        "role": "marker",
+        "displayName": "Brass (default)",
+        "canonical": "#b58f4f",
+        "tonalRamp": [
+          "hsl(38 24% 15%)",
+          "hsl(38 41% 26%)",
+          "hsl(38 41% 37%)",
+          "hsl(38 41% 48%)",
+          "hsl(38 41% 60%)",
+          "hsl(38 41% 71%)",
+          "hsl(38 41% 83%)",
+          "hsl(38 24% 95%)"
+        ]
+      },
+      "origami-kraft": {
+        "role": "neutral",
+        "displayName": "Kraft (origami)",
+        "canonical": "#d6c69f",
+        "tonalRamp": [
+          "hsl(43 24% 15%)",
+          "hsl(43 40% 26%)",
+          "hsl(43 40% 37%)",
+          "hsl(43 40% 48%)",
+          "hsl(43 40% 60%)",
+          "hsl(43 40% 71%)",
+          "hsl(43 40% 83%)",
+          "hsl(43 24% 95%)"
+        ]
+      },
+      "origami-nav-kraft": {
+        "role": "neutral",
+        "displayName": "Nav Kraft (origami)",
+        "canonical": "#e6d8b6",
+        "tonalRamp": [
+          "hsl(42 29% 15%)",
+          "hsl(42 49% 26%)",
+          "hsl(42 49% 37%)",
+          "hsl(42 49% 48%)",
+          "hsl(42 49% 60%)",
+          "hsl(42 49% 71%)",
+          "hsl(42 49% 83%)",
+          "hsl(42 29% 95%)"
+        ]
+      },
+      "origami-folded-sheet": {
+        "role": "neutral",
+        "displayName": "Folded Sheet (origami)",
+        "canonical": "#efe5cc",
+        "tonalRamp": [
+          "hsl(43 31% 15%)",
+          "hsl(43 52% 26%)",
+          "hsl(43 52% 37%)",
+          "hsl(43 52% 48%)",
+          "hsl(43 52% 60%)",
+          "hsl(43 52% 71%)",
+          "hsl(43 52% 83%)",
+          "hsl(43 31% 95%)"
+        ]
+      },
+      "origami-column-sheet": {
+        "role": "neutral",
+        "displayName": "Column Sheet (origami)",
+        "canonical": "#e9ddc0",
+        "tonalRamp": [
+          "hsl(42 29% 15%)",
+          "hsl(42 48% 26%)",
+          "hsl(42 48% 37%)",
+          "hsl(42 48% 48%)",
+          "hsl(42 48% 60%)",
+          "hsl(42 48% 71%)",
+          "hsl(42 48% 83%)",
+          "hsl(42 29% 95%)"
+        ]
+      },
+      "origami-writing-paper": {
+        "role": "neutral",
+        "displayName": "Writing Paper (origami)",
+        "canonical": "#fbf6ea",
+        "tonalRamp": [
+          "hsl(42 41% 15%)",
+          "hsl(42 68% 26%)",
+          "hsl(42 68% 37%)",
+          "hsl(42 68% 48%)",
+          "hsl(42 68% 60%)",
+          "hsl(42 68% 71%)",
+          "hsl(42 68% 83%)",
+          "hsl(42 41% 95%)"
+        ]
+      },
+      "origami-field": {
+        "role": "neutral",
+        "displayName": "Field (origami)",
+        "canonical": "#f5eddb",
+        "tonalRamp": [
+          "hsl(42 34% 15%)",
+          "hsl(42 57% 26%)",
+          "hsl(42 57% 37%)",
+          "hsl(42 57% 48%)",
+          "hsl(42 57% 60%)",
+          "hsl(42 57% 71%)",
+          "hsl(42 57% 83%)",
+          "hsl(42 34% 95%)"
+        ]
+      },
+      "origami-olive-ink": {
+        "role": "neutral-text",
+        "displayName": "Olive Ink (origami)",
+        "canonical": "#2f2618",
+        "tonalRamp": [
+          "hsl(37 19% 15%)",
+          "hsl(37 32% 26%)",
+          "hsl(37 32% 37%)",
+          "hsl(37 32% 48%)",
+          "hsl(37 32% 60%)",
+          "hsl(37 32% 71%)",
+          "hsl(37 32% 83%)",
+          "hsl(37 19% 95%)"
+        ]
+      },
+      "origami-olive-muted": {
+        "role": "neutral-text",
+        "displayName": "Olive Muted (origami)",
+        "canonical": "#66543a",
+        "tonalRamp": [
+          "hsl(35 17% 15%)",
+          "hsl(35 28% 26%)",
+          "hsl(35 28% 37%)",
+          "hsl(35 28% 48%)",
+          "hsl(35 28% 60%)",
+          "hsl(35 28% 71%)",
+          "hsl(35 28% 83%)",
+          "hsl(35 17% 95%)"
+        ]
+      },
+      "origami-ember": {
+        "role": "primary",
+        "displayName": "Ember (origami)",
+        "canonical": "#b54a14",
+        "tonalRamp": [
+          "hsl(20 48% 15%)",
+          "hsl(20 80% 26%)",
+          "hsl(20 80% 37%)",
+          "hsl(20 80% 48%)",
+          "hsl(20 80% 60%)",
+          "hsl(20 80% 71%)",
+          "hsl(20 80% 83%)",
+          "hsl(20 48% 95%)"
+        ]
+      },
+      "origami-ember-link": {
+        "role": "neutral-text",
+        "displayName": "Ember Link (origami)",
+        "canonical": "#a3420f",
+        "tonalRamp": [
+          "hsl(21 50% 15%)",
+          "hsl(21 83% 26%)",
+          "hsl(21 83% 37%)",
+          "hsl(21 83% 48%)",
+          "hsl(21 83% 60%)",
+          "hsl(21 83% 71%)",
+          "hsl(21 83% 83%)",
+          "hsl(21 50% 95%)"
+        ]
+      },
+      "origami-fold-orange": {
+        "role": "marker",
+        "displayName": "Fold Orange (origami)",
+        "canonical": "#ec7a2c",
+        "tonalRamp": [
+          "hsl(24 50% 15%)",
+          "hsl(24 83% 26%)",
+          "hsl(24 83% 37%)",
+          "hsl(24 83% 48%)",
+          "hsl(24 83% 60%)",
+          "hsl(24 83% 71%)",
+          "hsl(24 83% 83%)",
+          "hsl(24 50% 95%)"
+        ]
+      },
+      "space-night": {
+        "role": "neutral",
+        "displayName": "Night (space)",
+        "canonical": "#08142b",
+        "tonalRamp": [
+          "hsl(219 41% 15%)",
+          "hsl(219 69% 26%)",
+          "hsl(219 69% 37%)",
+          "hsl(219 69% 48%)",
+          "hsl(219 69% 60%)",
+          "hsl(219 69% 71%)",
+          "hsl(219 69% 83%)",
+          "hsl(219 41% 95%)"
+        ]
+      },
+      "space-plate": {
+        "role": "neutral",
+        "displayName": "Plate (space)",
+        "canonical": "#0f2142",
+        "tonalRamp": [
+          "hsl(219 38% 15%)",
+          "hsl(219 63% 26%)",
+          "hsl(219 63% 37%)",
+          "hsl(219 63% 48%)",
+          "hsl(219 63% 60%)",
+          "hsl(219 63% 71%)",
+          "hsl(219 63% 83%)",
+          "hsl(219 38% 95%)"
+        ]
+      },
+      "space-column": {
+        "role": "neutral",
+        "displayName": "Column (space)",
+        "canonical": "#0f2141",
+        "tonalRamp": [
+          "hsl(218 37% 15%)",
+          "hsl(218 62% 26%)",
+          "hsl(218 62% 37%)",
+          "hsl(218 62% 48%)",
+          "hsl(218 62% 60%)",
+          "hsl(218 62% 71%)",
+          "hsl(218 62% 83%)",
+          "hsl(218 37% 95%)"
+        ]
+      },
+      "space-blue-grey-card": {
+        "role": "neutral",
+        "displayName": "Blue Grey Card (space)",
+        "canonical": "#2c3d59",
+        "tonalRamp": [
+          "hsl(217 20% 15%)",
+          "hsl(217 34% 26%)",
+          "hsl(217 34% 37%)",
+          "hsl(217 34% 48%)",
+          "hsl(217 34% 60%)",
+          "hsl(217 34% 71%)",
+          "hsl(217 34% 83%)",
+          "hsl(217 20% 95%)"
+        ]
+      },
+      "space-field": {
+        "role": "neutral",
+        "displayName": "Field (space)",
+        "canonical": "#0b1a35",
+        "tonalRamp": [
+          "hsl(219 39% 15%)",
+          "hsl(219 66% 26%)",
+          "hsl(219 66% 37%)",
+          "hsl(219 66% 48%)",
+          "hsl(219 66% 60%)",
+          "hsl(219 66% 71%)",
+          "hsl(219 66% 83%)",
+          "hsl(219 39% 95%)"
+        ]
+      },
+      "space-starlight": {
+        "role": "neutral-text",
+        "displayName": "Starlight (space)",
+        "canonical": "#eef3f9",
+        "tonalRamp": [
+          "hsl(213 29% 15%)",
+          "hsl(213 48% 26%)",
+          "hsl(213 48% 37%)",
+          "hsl(213 48% 48%)",
+          "hsl(213 48% 60%)",
+          "hsl(213 48% 71%)",
+          "hsl(213 48% 83%)",
+          "hsl(213 29% 95%)"
+        ]
+      },
+      "space-mist": {
+        "role": "neutral-text",
+        "displayName": "Mist (space)",
+        "canonical": "#b9c6d7",
+        "tonalRamp": [
+          "hsl(214 16% 15%)",
+          "hsl(214 27% 26%)",
+          "hsl(214 27% 37%)",
+          "hsl(214 27% 48%)",
+          "hsl(214 27% 60%)",
+          "hsl(214 27% 71%)",
+          "hsl(214 27% 83%)",
+          "hsl(214 16% 95%)"
+        ]
+      },
+      "space-column-mist": {
+        "role": "neutral-text",
+        "displayName": "Column Mist (space)",
+        "canonical": "#a3b6cf",
+        "tonalRamp": [
+          "hsl(214 19% 15%)",
+          "hsl(214 31% 26%)",
+          "hsl(214 31% 37%)",
+          "hsl(214 31% 48%)",
+          "hsl(214 31% 60%)",
+          "hsl(214 31% 71%)",
+          "hsl(214 31% 83%)",
+          "hsl(214 19% 95%)"
+        ]
+      },
+      "space-teal": {
+        "role": "primary",
+        "displayName": "Teal (space)",
+        "canonical": "#2fc6b7",
+        "tonalRamp": [
+          "hsl(174 37% 15%)",
+          "hsl(174 62% 26%)",
+          "hsl(174 62% 37%)",
+          "hsl(174 62% 48%)",
+          "hsl(174 62% 60%)",
+          "hsl(174 62% 71%)",
+          "hsl(174 62% 83%)",
+          "hsl(174 37% 95%)"
+        ]
+      },
+      "space-teal-link": {
+        "role": "neutral-text",
+        "displayName": "Teal Link (space)",
+        "canonical": "#6fe0d3",
+        "tonalRamp": [
+          "hsl(173 39% 15%)",
+          "hsl(173 65% 26%)",
+          "hsl(173 65% 37%)",
+          "hsl(173 65% 48%)",
+          "hsl(173 65% 60%)",
+          "hsl(173 65% 71%)",
+          "hsl(173 65% 83%)",
+          "hsl(173 39% 95%)"
+        ]
+      },
+      "space-deep-navy-ink": {
+        "role": "neutral-text",
+        "displayName": "Deep Navy Ink (space)",
+        "canonical": "#04132a",
+        "tonalRamp": [
+          "hsl(216 50% 15%)",
+          "hsl(216 83% 26%)",
+          "hsl(216 83% 37%)",
+          "hsl(216 83% 48%)",
+          "hsl(216 83% 60%)",
+          "hsl(216 83% 71%)",
+          "hsl(216 83% 83%)",
+          "hsl(216 50% 95%)"
+        ]
+      },
+      "forest-pine-floor": {
+        "role": "neutral",
+        "displayName": "Pine Floor (forest)",
+        "canonical": "#1c3125",
+        "tonalRamp": [
+          "hsl(146 16% 15%)",
+          "hsl(146 27% 26%)",
+          "hsl(146 27% 37%)",
+          "hsl(146 27% 48%)",
+          "hsl(146 27% 60%)",
+          "hsl(146 27% 71%)",
+          "hsl(146 27% 83%)",
+          "hsl(146 16% 95%)"
+        ]
+      },
+      "forest-bark-nav": {
+        "role": "neutral",
+        "displayName": "Bark Nav (forest)",
+        "canonical": "#3b2a1d",
+        "tonalRamp": [
+          "hsl(26 20% 15%)",
+          "hsl(26 34% 26%)",
+          "hsl(26 34% 37%)",
+          "hsl(26 34% 48%)",
+          "hsl(26 34% 60%)",
+          "hsl(26 34% 71%)",
+          "hsl(26 34% 83%)",
+          "hsl(26 20% 95%)"
+        ]
+      },
+      "forest-moss-column": {
+        "role": "neutral",
+        "displayName": "Moss Column (forest)",
+        "canonical": "#2c4a35",
+        "tonalRamp": [
+          "hsl(138 15% 15%)",
+          "hsl(138 25% 26%)",
+          "hsl(138 25% 37%)",
+          "hsl(138 25% 48%)",
+          "hsl(138 25% 60%)",
+          "hsl(138 25% 71%)",
+          "hsl(138 25% 83%)",
+          "hsl(138 15% 95%)"
+        ]
+      },
+      "forest-lichen": {
+        "role": "neutral",
+        "displayName": "Lichen (forest)",
+        "canonical": "#ecefdf",
+        "tonalRamp": [
+          "hsl(71 20% 15%)",
+          "hsl(71 33% 26%)",
+          "hsl(71 33% 37%)",
+          "hsl(71 33% 48%)",
+          "hsl(71 33% 60%)",
+          "hsl(71 33% 71%)",
+          "hsl(71 33% 83%)",
+          "hsl(71 20% 95%)"
+        ]
+      },
+      "forest-birch-card": {
+        "role": "neutral",
+        "displayName": "Birch Card (forest)",
+        "canonical": "#f7f4e8",
+        "tonalRamp": [
+          "hsl(48 29% 15%)",
+          "hsl(48 48% 26%)",
+          "hsl(48 48% 37%)",
+          "hsl(48 48% 48%)",
+          "hsl(48 48% 60%)",
+          "hsl(48 48% 71%)",
+          "hsl(48 48% 83%)",
+          "hsl(48 29% 95%)"
+        ]
+      },
+      "forest-field": {
+        "role": "neutral",
+        "displayName": "Field (forest)",
+        "canonical": "#e6e7d4",
+        "tonalRamp": [
+          "hsl(63 17% 15%)",
+          "hsl(63 28% 26%)",
+          "hsl(63 28% 37%)",
+          "hsl(63 28% 48%)",
+          "hsl(63 28% 60%)",
+          "hsl(63 28% 71%)",
+          "hsl(63 28% 83%)",
+          "hsl(63 17% 95%)"
+        ]
+      },
+      "forest-bark-ink": {
+        "role": "neutral-text",
+        "displayName": "Bark Ink (forest)",
+        "canonical": "#33241a",
+        "tonalRamp": [
+          "hsl(24 19% 15%)",
+          "hsl(24 32% 26%)",
+          "hsl(24 32% 37%)",
+          "hsl(24 32% 48%)",
+          "hsl(24 32% 60%)",
+          "hsl(24 32% 71%)",
+          "hsl(24 32% 83%)",
+          "hsl(24 19% 95%)"
+        ]
+      },
+      "forest-bark-muted": {
+        "role": "neutral-text",
+        "displayName": "Bark Muted (forest)",
+        "canonical": "#5c4733",
+        "tonalRamp": [
+          "hsl(29 17% 15%)",
+          "hsl(29 29% 26%)",
+          "hsl(29 29% 37%)",
+          "hsl(29 29% 48%)",
+          "hsl(29 29% 60%)",
+          "hsl(29 29% 71%)",
+          "hsl(29 29% 83%)",
+          "hsl(29 17% 95%)"
+        ]
+      },
+      "forest-pale-moss": {
+        "role": "neutral-text",
+        "displayName": "Pale Moss (forest)",
+        "canonical": "#eef3e6",
+        "tonalRamp": [
+          "hsl(83 21% 15%)",
+          "hsl(83 35% 26%)",
+          "hsl(83 35% 37%)",
+          "hsl(83 35% 48%)",
+          "hsl(83 35% 60%)",
+          "hsl(83 35% 71%)",
+          "hsl(83 35% 83%)",
+          "hsl(83 21% 95%)"
+        ]
+      },
+      "forest-sage-muted": {
+        "role": "neutral-text",
+        "displayName": "Sage Muted (forest)",
+        "canonical": "#bccfb7",
+        "tonalRamp": [
+          "hsl(107 12% 15%)",
+          "hsl(107 20% 26%)",
+          "hsl(107 20% 37%)",
+          "hsl(107 20% 48%)",
+          "hsl(107 20% 60%)",
+          "hsl(107 20% 71%)",
+          "hsl(107 20% 83%)",
+          "hsl(107 12% 95%)"
+        ]
+      },
+      "forest-fern-light": {
+        "role": "secondary",
+        "displayName": "Fern Light (forest)",
+        "canonical": "#cfe5a8",
+        "tonalRamp": [
+          "hsl(82 32% 15%)",
+          "hsl(82 54% 26%)",
+          "hsl(82 54% 37%)",
+          "hsl(82 54% 48%)",
+          "hsl(82 54% 60%)",
+          "hsl(82 54% 71%)",
+          "hsl(82 54% 83%)",
+          "hsl(82 32% 95%)"
+        ]
+      },
+      "forest-green": {
+        "role": "primary",
+        "displayName": "Green (forest)",
+        "canonical": "#2e683d",
+        "tonalRamp": [
+          "hsl(136 23% 15%)",
+          "hsl(136 39% 26%)",
+          "hsl(136 39% 37%)",
+          "hsl(136 39% 48%)",
+          "hsl(136 39% 60%)",
+          "hsl(136 39% 71%)",
+          "hsl(136 39% 83%)",
+          "hsl(136 23% 95%)"
+        ]
+      },
+      "forest-fern": {
+        "role": "marker",
+        "displayName": "Fern (forest)",
+        "canonical": "#86b45e",
+        "tonalRamp": [
+          "hsl(92 22% 15%)",
+          "hsl(92 36% 26%)",
+          "hsl(92 36% 37%)",
+          "hsl(92 36% 48%)",
+          "hsl(92 36% 60%)",
+          "hsl(92 36% 71%)",
+          "hsl(92 36% 83%)",
+          "hsl(92 22% 95%)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Board header title only; the face changes per theme (Manrope, Bricolage Grotesque, Sora, Alegreya Sans)."
+      },
+      "display-origami": {
+        "displayName": "Display (Origami)",
+        "purpose": "Origami theme display face; every heading role uses it under data-theme=\"origami\"."
+      },
+      "display-space": {
+        "displayName": "Display (Space)",
+        "purpose": "Space theme display face; every heading role uses it under data-theme=\"space\"."
+      },
+      "display-forest": {
+        "displayName": "Display (Forest)",
+        "purpose": "Forest theme display face; every heading role uses it under data-theme=\"forest\"."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Sign-in card title."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Column titles and the AI sidebar title."
+      },
+      "card-title": {
+        "displayName": "Card Title",
+        "purpose": "Card headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Card details, descriptions and chat messages, system sans in every theme."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Card counts and secondary buttons."
+      }
+    },
+    "shadows": [
+      {
+        "name": "panel",
+        "value": "0 1px 2px rgba(19,41,75,.06), 0 14px 30px -18px rgba(19,41,75,.35)",
+        "purpose": "Header panel, columns, sign-in card (Default; retinted per theme)."
+      },
+      {
+        "name": "card",
+        "value": "0 1px 2px rgba(19,41,75,.08), 0 6px 14px -10px rgba(19,41,75,.35)",
+        "purpose": "Cards at rest."
+      },
+      {
+        "name": "card-hover",
+        "value": "0 2px 4px rgba(19,41,75,.08), 0 14px 24px -12px rgba(19,41,75,.45)",
+        "purpose": "Card hover with a 2px lift."
+      },
+      {
+        "name": "pop",
+        "value": "0 2px 6px rgba(19,41,75,.10), 0 20px 36px -14px rgba(19,41,75,.45)",
+        "purpose": "Menus and the mobile settings sheet."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state",
+        "value": "200ms ease-out",
+        "purpose": "Card hover lift, menu and card action reveal."
+      },
+      {
+        "name": "sheet",
+        "value": "300ms cubic-bezier(.16,1,.3,1)",
+        "purpose": "AI sidebar slide-in."
+      },
+      {
+        "name": "space-twinkle",
+        "value": "6s ease-in-out infinite alternate",
+        "purpose": "Space theme bright stars; off under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "480px"
+      },
+      {
+        "name": "compact",
+        "value": "720px"
+      },
+      {
+        "name": "columns-flow",
+        "value": "1100px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action on a surface: sign in, add card, send.",
+      "html": "<button class=\"ds-btn-primary\">登入</button>",
+      "css": ":host{--ink:#13294b;--ink-muted:#4c5a70;--line:rgba(19,41,75,.12);--line-strong:rgba(19,41,75,.24);--panel:#f7f3e9;--card:#fffdf8;--field:#f3eee2;--column:#f1ebdc;--accent:#13294b;--accent-ink:#fffdf8;--link:#275797;--marker:#b58f4f;font-family:-apple-system,\"Segoe UI\",Roboto,\"PingFang TC\",\"Microsoft JhengHei\",sans-serif;color:var(--ink)}.ds-btn-primary{width:280px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);padding:14px 24px;font:600 14px/1.2 inherit;cursor:pointer;transition:filter .2s}.ds-btn-primary:hover{filter:brightness(1.06)}.ds-btn-primary:focus-visible{outline:2px solid var(--link);outline-offset:2px}.ds-btn-primary:active{transform:translateY(1px)}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Header actions such as AI assistant and reset to sample.",
+      "html": "<button class=\"ds-btn-secondary\"><span class=\"ds-dot\"></span>AI 助理</button>",
+      "css": ":host{--ink:#13294b;--ink-muted:#4c5a70;--line:rgba(19,41,75,.12);--line-strong:rgba(19,41,75,.24);--panel:#f7f3e9;--card:#fffdf8;--field:#f3eee2;--column:#f1ebdc;--accent:#13294b;--accent-ink:#fffdf8;--link:#275797;--marker:#b58f4f;font-family:-apple-system,\"Segoe UI\",Roboto,\"PingFang TC\",\"Microsoft JhengHei\",sans-serif;color:var(--ink)}.ds-btn-secondary{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:16px 20px;font:600 12px/1 inherit;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}.ds-btn-secondary:hover{background:var(--field)}.ds-btn-secondary:focus-visible{outline:2px solid var(--link);outline-offset:2px}.ds-btn-secondary:active{transform:translateY(1px)}.ds-dot{width:8px;height:8px;border-radius:2px;background:var(--marker)}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Sign-in fields, card editing and the chat input.",
+      "html": "<input class=\"ds-input\" placeholder=\"使用者名稱\">",
+      "css": ":host{--ink:#13294b;--ink-muted:#4c5a70;--line:rgba(19,41,75,.12);--line-strong:rgba(19,41,75,.24);--panel:#f7f3e9;--card:#fffdf8;--field:#f3eee2;--column:#f1ebdc;--accent:#13294b;--accent-ink:#fffdf8;--link:#275797;--marker:#b58f4f;font-family:-apple-system,\"Segoe UI\",Roboto,\"PingFang TC\",\"Microsoft JhengHei\",sans-serif;color:var(--ink)}.ds-input{width:280px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);padding:12px 16px;font:14px/1.4 inherit}.ds-input::placeholder{color:var(--ink-muted);opacity:1}.ds-input:hover{border-color:var(--line-strong)}.ds-input:focus-visible,.ds-input:focus{outline:none;border-color:var(--link);box-shadow:0 0 0 3px rgba(39,87,151,.22)}"
+    },
+    {
+      "name": "Navigation Bar",
+      "kind": "nav",
+      "refersTo": "nav",
+      "description": "Sticky top bar: brand, Locale, Theme and the user menu showing the username.",
+      "html": "<nav class=\"ds-nav\"><span class=\"ds-brand\"><i class=\"ds-mark\"></i>Andy's Kanban Studio</span><span class=\"ds-tools\"><span class=\"ds-seg\"><b>中</b><span>EN</span></span><button class=\"ds-navbtn\"><i class=\"ds-av\">A</i>andy<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"m6 9 6 6 6-6\"/></svg></button></span></nav>",
+      "css": ":host{--ink:#13294b;--ink-muted:#4c5a70;--line:rgba(19,41,75,.12);--line-strong:rgba(19,41,75,.24);--panel:#f7f3e9;--card:#fffdf8;--field:#f3eee2;--column:#f1ebdc;--accent:#13294b;--accent-ink:#fffdf8;--link:#275797;--marker:#b58f4f;font-family:-apple-system,\"Segoe UI\",Roboto,\"PingFang TC\",\"Microsoft JhengHei\",sans-serif;color:var(--ink)}.ds-nav{display:flex;align-items:center;justify-content:space-between;width:560px;height:64px;padding:0 24px;background:var(--panel);border-bottom:1px solid var(--line-strong)}.ds-brand{display:flex;align-items:center;gap:10px;font:650 17px Manrope,inherit}.ds-mark{width:12px;height:12px;border-radius:3px;background:var(--ink);box-shadow:inset 0 -4px 0 var(--marker)}.ds-tools{display:flex;gap:10px;align-items:center}.ds-seg{display:inline-flex;padding:3px;border:1px solid var(--line-strong);border-radius:8px;background:var(--field);font:600 13px inherit}.ds-seg>*{padding:5px 10px;border-radius:5px;color:var(--ink-muted)}.ds-seg b{background:var(--card);color:var(--ink)}.ds-navbtn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 12px;border:1px solid var(--line-strong);border-radius:8px;background:var(--card);color:var(--ink);font:600 13px inherit;cursor:pointer}.ds-navbtn:hover{border-color:var(--link)}.ds-navbtn:focus-visible{outline:2px solid var(--link);outline-offset:2px}.ds-navbtn:active{transform:translateY(1px)}.ds-av{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:700 12px inherit;font-style:normal}"
+    },
+    {
+      "name": "Kanban Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "One task: title, details, edit and delete on hover or focus.",
+      "html": "<article class=\"ds-card\" tabindex=\"0\"><h4>設計卡片版面</h4><p>加強層次與間距，方便快速瀏覽大量卡片。</p></article>",
+      "css": ":host{--ink:#13294b;--ink-muted:#4c5a70;--line:rgba(19,41,75,.12);--line-strong:rgba(19,41,75,.24);--panel:#f7f3e9;--card:#fffdf8;--field:#f3eee2;--column:#f1ebdc;--accent:#13294b;--accent-ink:#fffdf8;--link:#275797;--marker:#b58f4f;font-family:-apple-system,\"Segoe UI\",Roboto,\"PingFang TC\",\"Microsoft JhengHei\",sans-serif;color:var(--ink)}.ds-card{width:240px;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 2px rgba(19,41,75,.08),0 6px 14px -10px rgba(19,41,75,.35);transition:transform .2s,box-shadow .2s}.ds-card:hover{transform:translateY(-2px);border-color:var(--line-strong);box-shadow:0 2px 4px rgba(19,41,75,.08),0 14px 24px -12px rgba(19,41,75,.45)}.ds-card:focus-visible{outline:2px solid var(--link);outline-offset:2px}.ds-card:active{transform:none}.ds-card h4{margin:0;font:650 15px/1.35 Manrope,inherit}.ds-card p{margin:8px 0 0;font-size:14px;line-height:1.6;color:var(--ink-muted)}"
+    },
+    {
+      "name": "Board Column",
+      "kind": "custom",
+      "refersTo": "column",
+      "description": "A stage of the board: marker, count, editable title, cards, add-card button.",
+      "html": "<section class=\"ds-col\"><div class=\"ds-top\"><i class=\"ds-tab\"></i><span>2 張卡片</span></div><h3>進行中</h3><button class=\"ds-add\">+ 新增卡片</button></section>",
+      "css": ":host{--ink:#13294b;--ink-muted:#4c5a70;--line:rgba(19,41,75,.12);--line-strong:rgba(19,41,75,.24);--panel:#f7f3e9;--card:#fffdf8;--field:#f3eee2;--column:#f1ebdc;--accent:#13294b;--accent-ink:#fffdf8;--link:#275797;--marker:#b58f4f;font-family:-apple-system,\"Segoe UI\",Roboto,\"PingFang TC\",\"Microsoft JhengHei\",sans-serif;color:var(--ink)}.ds-col{width:260px;padding:16px;background:var(--column);border:1px solid rgba(19,41,75,.10);border-radius:16px;box-shadow:0 1px 2px rgba(19,41,75,.06),0 14px 30px -18px rgba(19,41,75,.35)}.ds-top{display:flex;align-items:center;gap:12px;font:600 12px inherit;letter-spacing:.2em;color:var(--ink-muted)}.ds-tab{width:28px;height:8px;border-radius:2px;background:linear-gradient(90deg,var(--marker) 0 72%,var(--ink) 72% 100%)}.ds-col h3{margin:12px 0 16px;font:650 18px Manrope,inherit}.ds-add{width:100%;padding:10px;border:1px dashed rgba(19,41,75,.10);border-radius:10px;background:transparent;color:var(--link);font:600 12px inherit;letter-spacing:.08em;cursor:pointer}.ds-add:hover{border-color:var(--link);background:rgba(19,41,75,.04)}.ds-add:focus-visible{outline:2px solid var(--link);outline-offset:2px}.ds-add:active{transform:translateY(1px)}"
+    },
+    {
+      "name": "Theme Menu",
+      "kind": "custom",
+      "refersTo": "nav-button",
+      "description": "Picks the Theme; one row per registry entry with a three-colour swatch.",
+      "html": "<div class=\"ds-menu\"><div class=\"ds-lbl\">主題</div><button class=\"ds-item\" aria-checked=\"true\"><span class=\"ds-sw\"><i style=\"background:#e9e2cf\"></i><i style=\"background:#13294b\"></i><i style=\"background:#b58f4f\"></i></span>預設<svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M20 6 9 17l-5-5\"/></svg></button><button class=\"ds-item\"><span class=\"ds-sw\"><i style=\"background:#1c3125\"></i><i style=\"background:#2c4a35\"></i><i style=\"background:#3b2a1d\"></i></span>森林</button></div>",
+      "css": ":host{--ink:#13294b;--ink-muted:#4c5a70;--line:rgba(19,41,75,.12);--line-strong:rgba(19,41,75,.24);--panel:#f7f3e9;--card:#fffdf8;--field:#f3eee2;--column:#f1ebdc;--accent:#13294b;--accent-ink:#fffdf8;--link:#275797;--marker:#b58f4f;font-family:-apple-system,\"Segoe UI\",Roboto,\"PingFang TC\",\"Microsoft JhengHei\",sans-serif;color:var(--ink)}.ds-menu{width:230px;padding:6px;background:var(--card);border:1px solid var(--line-strong);border-radius:8px;box-shadow:0 2px 6px rgba(19,41,75,.10),0 20px 36px -14px rgba(19,41,75,.45)}.ds-lbl{padding:8px 10px 4px;font:700 11px inherit;letter-spacing:.08em;color:var(--ink-muted)}.ds-item{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:14px inherit;text-align:left;cursor:pointer}.ds-item svg{margin-left:auto;color:var(--link)}.ds-item:hover{background:var(--field)}.ds-item:focus-visible{outline:2px solid var(--link)}.ds-item:active{background:var(--column)}.ds-sw{display:inline-flex;width:26px;height:14px;border-radius:4px;overflow:hidden;border:1px solid var(--line-strong)}.ds-sw i{flex:1}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Same Board, Four Materials",
+    "overview": "The board never changes. Five columns, a header panel, a sticky navigation bar and an AI sidebar sit in the same place, at the same size, in every theme. What changes is the material the board is made of: Default is drafting stock with navy ink, Origami is folded kraft paper, Space is a night-sky chart, and Forest is a layered woodland. A theme is a material, not a recolour. Each theme commits to its own grounds, surfaces, markers, corner language, display face and one piece of decoration, and changes nothing else.\n\nThe work is an Operate surface. Visitors come to move cards and talk to the AI, often as first-time guests evaluating the portfolio, on a phone as often as a laptop. Every material therefore stays quiet behind the cards. Texture lives on the ground and the panels, never under text. Decoration stays at the page edges behind solid surfaces, and motion conveys state, except for one slow star twinkle that stops under reduced motion.\n\nWe refuse the recoloured SaaS dashboard: gradient colour blobs floating behind content, glowing coloured shadows on dark grounds, gradient text, and tiny tracked labels stacked over headings.",
+    "keyCharacteristics": [
+      "One layout and one component set; four complete materials expressed through semantic tokens and theme decoration.",
+      "Every text and ground pair meets WCAG AA (4.5:1) in every theme, checked by script.",
+      "Self-hosted display faces, one per theme; system sans with Traditional Chinese fallbacks for body text.",
+      "Decoration is authored artwork (SVG) or CSS texture at the page edges, never a coloured haze."
+    ],
+    "rules": [
+      {
+        "name": "The Surface Owns Its Ink Rule",
+        "body": "Text on a column uses `--on-column`, text on the nav uses `--on-nav`, everything else uses `--ink`. That is what lets Forest put light cards on dark moss columns; a component that hard-codes `--ink` on a column breaks Forest.",
+        "section": "colors"
+      },
+      {
+        "name": "The Marker Is Never Text Rule",
+        "body": "Marker colours (Brass, Fold Orange, Fern, Night Teal as marker) only fill shapes. They never carry a word, so they are exempt from contrast and free to be bright.",
+        "section": "colors"
+      },
+      {
+        "name": "The Blue-Grey Card Rule",
+        "body": "In Space the card is lighter than everything around it (#2c3d59 on #0f2141), so cards read as objects floating over the night, not holes in it.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Voice Per Theme Rule",
+        "body": "Only the display role changes face between themes. Body, labels and controls stay on the system sans, so switching theme never reflows a form.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Glow Rule",
+        "body": "No zero-offset coloured halos and no coloured blurred shadows on dark grounds. Space shadows are black; Origami shadows are a short paper lift with a 1px top highlight.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** put a new theme in one file, `themes/<id>.css`, setting every token in the contract at the top of `docs/design/mock.css`, plus one registry entry.",
+      "**Do** run the contrast check for every theme: ink and ink-muted on panel, card and field; on-nav on nav; on-column and on-column-muted on column; accent-ink on accent; link on card. All at 4.5:1 or above.",
+      "**Do** keep decoration at the page edges in `.deco-a` / `.deco-b` / `.deco::after`, as SVG files in `themes/assets/`, behind opaque surfaces.",
+      "**Do** self-host each theme's display face and load it from the theme file.",
+      "**Do** stop all decorative motion under `prefers-reduced-motion`."
+    ],
+    "donts": [
+      "**Don't** write a colour into a component; read a semantic token.",
+      "**Don't** change layout, spacing or markup per theme; only tokens and decoration differ.",
+      "**Don't** use radial colour blobs, coloured glow shadows, gradient text or glass as decoration.",
+      "**Don't** put a small tracked label above a heading.",
+      "**Don't** use a marker colour for text.",
+      "**Don't** add guest-only chrome to the nav bar; guest actions live in the user menu."
+    ]
+  }
+}
