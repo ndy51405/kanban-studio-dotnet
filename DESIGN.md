@@ -8,7 +8,7 @@ colors:
   default-card-white: "#fffdf8"
   default-field: "#f3eee2"
   default-navy-ink: "#13294b"
-  default-slate-muted: "#4c5a70"
+  default-slate-muted: "#4a576d"
   default-chart-blue: "#275797"
   default-brass: "#b58f4f"
   origami-kraft: "#d6c69f"
@@ -191,7 +191,7 @@ Each theme owns a full palette; components read semantic roles (`--ink`, `--card
 - **Brass** (#b58f4f), **Fold Orange** (#ec7a2c), **Fern** (#86b45e), Night Teal: each theme's marker colour, used only for decoration (column markers, brand mark, dots). Never text.
 
 ### Neutral
-- **Default:** Khaki Stock ground (#e9e2cf), Warm Sheet panels and nav (#f7f3e9), Column Stock (#f1ebdc), Card White (#fffdf8), Slate Muted secondary text (#4c5a70).
+- **Default:** Khaki Stock ground (#e9e2cf), Warm Sheet panels and nav (#f7f3e9), Column Stock (#f1ebdc), Card White (#fffdf8), Slate Muted secondary text (#4a576d).
 - **Origami:** Kraft ground (#d6c69f), Folded Sheet panels (#efe5cc), Column Sheet (#e9ddc0), Writing Paper cards (#fbf6ea), Olive Ink (#2f2618) and Olive Muted (#66543a).
 - **Space:** Night ground (#08142b), Plate panels (#0f2142), columns (#0f2141), Blue-Grey Cards (#2c3d59), Starlight text (#eef3f9), Mist secondary (#b9c6d7) on cards and Column Mist (#a3b6cf) on columns.
 - **Forest:** Pine Floor ground (#1c3125), Bark nav (#3b2a1d) with Pale Moss text (#f3ecdc), Moss columns (#2c4a35) with Pale Moss (#eef3e6) and Sage (#bccfb7) text, Lichen panels (#ecefdf), Birch cards (#f7f4e8), Bark Ink (#33241a) and Bark Muted (#5c4733).

@@ -16,9 +16,10 @@ export interface ThemeDefinition {
 /**
  * The only list of Themes (docs/adr/0001). Adding a Theme: add themes/<id>.css setting every token in
  * contract.ts, an entry here, and its name in both dictionaries. The tests check all three.
+ * Its fonts and pictures sit beside it in themes/fonts/ and themes/assets/.
  */
 export const THEMES: readonly ThemeDefinition[] = [
-  { id: "default", labelKey: "theme.default", swatch: ["#f7f8fb", "#753991", "#ecad0a"], colorScheme: "light" },
+  { id: "default", labelKey: "theme.default", swatch: ["#e9e2cf", "#13294b", "#b58f4f"], colorScheme: "light" },
 ];
 
 export const DEFAULT_THEME_ID = "default";

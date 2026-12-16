@@ -45,7 +45,7 @@ export const KanbanColumn = ({
       <div className="flex items-start justify-between gap-3">
         <div className="group/title w-full">
           <div className="flex items-center gap-3">
-            <div className="h-2 w-10 rounded-full bg-(--marker)" />
+            <div className="col-marker h-2 w-10 rounded-full bg-(--marker)" aria-hidden="true" />
             <span className="text-xs font-semibold uppercase tracking-[0.2em] text-(--on-column-muted)">
               {t("column.cardCount", { count: cards.length })}
             </span>

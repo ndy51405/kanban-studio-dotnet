@@ -1,6 +1,14 @@
 /**
  * The Theme contract (docs/adr/0001). Every theme file, themes/<id>.css, sets each of these custom properties on
  * [data-theme="<id>"]. Components read only these tokens, never a colour.
+ *
+ * Beyond the tokens a Theme may restyle these hook classes, and only these, under [data-theme="<id>"]:
+ *   page     body, .deco-a, .deco-b, .deco::after (decoration; never takes pointer events)
+ *   nav      .nav, .brand-mark, .nav-btn, .seg, .avatar, .menu
+ *   surfaces .panel, .login-card, .board-head, .btn, .btn-primary, .dot
+ *   board    .column, .col-marker, .card, .card-actions, .add-card
+ *   chat     .chat, .chat-head, .quota, .msg (.msg.user, .msg.ai), .send
+ * Theme CSS is unlayered, so it wins over the Tailwind utilities on the same element.
  */
 export const THEME_TOKENS = [
   // type

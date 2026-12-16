@@ -197,12 +197,12 @@ export const ChatSidebar = ({
   return (
     <aside
       aria-label={t("chat.label")}
-      className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[420px] flex-col border-l border-(--line) bg-(--card)/95 shadow-(--shadow-pop) backdrop-blur transition-all duration-300 sm:w-[420px]"
+      className="chat fixed inset-y-0 right-0 z-50 flex w-full max-w-[420px] flex-col border-l border-(--line) bg-(--card)/95 shadow-(--shadow-pop) backdrop-blur transition-all duration-300 sm:w-[420px]"
     >
       {/* Sidebar Header */}
-      <div className="flex items-center justify-between border-b border-(--line) p-6">
+      <div className="chat-head flex items-center justify-between border-b border-(--line) p-6">
         <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-(--ink)">
-          <span className="h-2 w-2 rounded-full bg-(--marker)" aria-hidden="true" />
+          <span className="dot h-2 w-2 rounded-full bg-(--marker)" aria-hidden="true" />
           {t("chat.title")}
         </h2>
         <button
@@ -216,7 +216,7 @@ export const ChatSidebar = ({
       </div>
 
       {/* Daily quota */}
-      <div className="flex items-center justify-between gap-3 border-b border-(--line) bg-(--field) px-6 py-2 text-[10px] font-semibold uppercase tracking-wider text-(--ink-muted)">
+      <div className="quota flex items-center justify-between gap-3 border-b border-(--line) bg-(--field) px-6 py-2 text-[10px] font-semibold uppercase tracking-wider text-(--ink-muted)">
         <span
           data-testid="chat-usage"
           className={quotaExhausted ? "text-(--danger-ink)" : "text-(--ink)"}
@@ -277,10 +277,10 @@ export const ChatSidebar = ({
                 }`}
               >
                 <div
-                  className={`max-w-[85%] rounded-(--radius-card) px-4 py-3 text-sm ${
+                  className={`msg max-w-[85%] rounded-(--radius-card) px-4 py-3 text-sm ${
                     msg.role === "user"
-                      ? "bg-(--link) text-(--card) shadow-sm"
-                      : "border border-(--line) bg-(--field) text-(--ink) shadow-sm"
+                      ? "user bg-(--accent) text-(--accent-ink) shadow-sm"
+                      : "ai border border-(--line) bg-(--field) text-(--ink) shadow-sm"
                   }`}
                 >
                   <p className="whitespace-pre-wrap leading-relaxed">
@@ -375,7 +375,7 @@ export const ChatSidebar = ({
           <button
             type="submit"
             disabled={inputDisabled || undoingId !== null || !input.trim()}
-            className="rounded-(--radius-card) bg-(--accent) px-5 py-3 text-xs font-semibold uppercase tracking-wider text-(--accent-ink) shadow-sm transition hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--accent)_40%,transparent)] disabled:opacity-50"
+            className="send rounded-(--radius-card) bg-(--accent) px-5 py-3 text-xs font-semibold uppercase tracking-wider text-(--accent-ink) shadow-sm transition hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--accent)_40%,transparent)] disabled:opacity-50"
           >
             {t("chat.send")}
           </button>

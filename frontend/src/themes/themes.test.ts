@@ -60,20 +60,8 @@ function contrast(id: string, text: ThemeToken, ground: ThemeToken): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/**
- * Pairs that miss AA in today's look, which PR 1 carries over unchanged. PR 2 (the Default redesign,
- * docs/PLAN.md 4.8) brings them to AA and must empty this list.
- */
-const LEGACY_BELOW_AA: Record<string, string[]> = {
-  default: [
-    "ink-muted/panel",
-    "ink-muted/card",
-    "ink-muted/field",
-    "on-column-muted/column",
-    "column-action/column",
-    "link/card",
-  ],
-};
+/** WCAG AA is the floor for every Theme; a Theme may promise more (docs/PLAN.md 4.8, PR 2). */
+const MIN_CONTRAST: Record<string, number> = { default: 5.9 };
 
 describe("theme registry", () => {
   it("has unique ids that the backend accepts", () => {
@@ -105,13 +93,8 @@ describe.each(THEMES.map((theme) => theme.id))("theme %s", (id) => {
 
   it.each(CONTRAST_PAIRS.map(([text, ground]) => [`${text}/${ground}`, text, ground] as const))(
     "%s reaches WCAG AA",
-    (pair, text, ground) => {
-      const ratio = contrast(id, text, ground);
-      if (LEGACY_BELOW_AA[id]?.includes(pair)) {
-        expect(ratio).toBeLessThan(4.5); // fails today; drop it from the list once it passes
-        return;
-      }
-      expect(ratio).toBeGreaterThanOrEqual(4.5);
+    (_pair, text, ground) => {
+      expect(contrast(id, text, ground)).toBeGreaterThanOrEqual(MIN_CONTRAST[id] ?? 4.5);
     }
   );
 });

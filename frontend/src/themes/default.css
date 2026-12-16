@@ -1,62 +1,118 @@
 /*
- * DEFAULT — today's look, carried over unchanged into the Theme contract (contract.ts).
+ * DEFAULT — a calm drafting desk. Light khaki stock, deep navy ink, a brass marker.
  * Also set on :root, so it is the fallback for any token another theme leaves out.
- * PR 2 of docs/PLAN.md 4.8 replaces these values with the light khaki and navy redesign.
  */
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("./fonts/manrope-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("./fonts/manrope-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root,
 [data-theme="default"] {
   --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, "PingFang TC",
     "Microsoft JhengHei", "Noto Sans TC", sans-serif;
-  --font-display: var(--font-body);
+  --font-display: "Manrope", var(--font-body);
 
-  --bg: #f7f8fb;
-  --nav: rgba(255, 255, 255, 0.86);
+  --bg: #e9e2cf; /* light khaki stock */
+  --nav: #f7f3e9;
   --on-nav: var(--ink);
 
-  --ink: #032147;
-  --ink-muted: #888888;
-  --line: rgba(3, 33, 71, 0.08);
-  --line-strong: rgba(3, 33, 71, 0.16);
+  --ink: #13294b; /* deep navy, 14.3:1 on --card */
+  --ink-muted: #4a576d; /* 7.1:1 on --card, 6.1:1 on --column */
+  --line: rgba(19, 41, 75, 0.12);
+  --line-strong: rgba(19, 41, 75, 0.24);
 
-  --panel: rgba(255, 255, 255, 0.8);
-  --card: #ffffff;
-  --field: #f7f8fb;
+  --panel: #f7f3e9;
+  --card: #fffdf8;
+  --field: #f3eee2;
 
-  --column: #ffffff;
+  --column: #f1ebdc;
   --on-column: var(--ink);
   --on-column-muted: var(--ink-muted);
-  --column-line: var(--line);
-  --column-action: #209dd7;
+  --column-line: rgba(19, 41, 75, 0.1);
+  --column-action: var(--link);
 
-  --accent: #753991;
-  --accent-ink: #ffffff;
-  --link: #209dd7;
-  --marker: #ecad0a;
-  --focus: #209dd7;
+  --accent: #13294b; /* navy button, warm white text 14.3:1 */
+  --accent-ink: #fffdf8;
+  --link: #275797; /* 7.1:1 on --card */
+  --marker: #b58f4f; /* brass; decoration only, never text */
+  --focus: #275797;
 
-  --danger-bg: #fef2f2;
-  --danger-line: #fecaca;
-  --danger-ink: #b91c1c;
+  --danger-bg: #fbeeea;
+  --danger-line: #efc4b8;
+  --danger-ink: #a12d1b;
 
-  --shadow-panel: 0 18px 40px rgba(3, 33, 71, 0.12);
-  --shadow-card: 0 12px 24px rgba(3, 33, 71, 0.08);
-  --shadow-card-hover: 0 16px 32px rgba(3, 33, 71, 0.14), 0 2px 6px rgba(3, 33, 71, 0.06);
-  --shadow-pop: 0 18px 40px rgba(3, 33, 71, 0.16);
+  --shadow-panel: 0 1px 2px rgba(19, 41, 75, 0.06), 0 14px 30px -18px rgba(19, 41, 75, 0.35);
+  --shadow-card: 0 1px 2px rgba(19, 41, 75, 0.08), 0 6px 14px -10px rgba(19, 41, 75, 0.35);
+  --shadow-card-hover: 0 2px 4px rgba(19, 41, 75, 0.08), 0 14px 24px -12px rgba(19, 41, 75, 0.45);
+  --shadow-pop: 0 2px 6px rgba(19, 41, 75, 0.1), 0 20px 36px -14px rgba(19, 41, 75, 0.45);
 
-  --radius-panel: 32px;
-  --radius-column: 24px;
-  --radius-card: 16px;
-  --radius-control: 16px;
-  --radius-small: 12px;
+  --radius-panel: 20px;
+  --radius-column: 16px;
+  --radius-card: 12px;
+  --radius-control: 10px;
+  --radius-small: 8px;
   color-scheme: light;
 }
 
-/* The two soft colour pools in the corners. */
-[data-theme="default"] .deco-a {
-  left: 0; top: 0; width: 420px; height: 420px; transform: translate(-33%, -33%); border-radius: 50%;
-  background: radial-gradient(circle, rgba(32, 157, 215, 0.25) 0%, rgba(32, 157, 215, 0.05) 55%, transparent 70%);
+/* A drafting-paper dot grid on the ground; panels sit on it as solid stock. */
+[data-theme="default"] body {
+  background-color: var(--bg);
+  background-image: radial-gradient(rgba(19, 41, 75, 0.13) 1px, transparent 1.2px);
+  background-size: 22px 22px;
 }
-[data-theme="default"] .deco-b {
-  right: 0; bottom: 0; width: 520px; height: 520px; transform: translate(25%, 25%); border-radius: 50%;
-  background: radial-gradient(circle, rgba(117, 57, 145, 0.18) 0%, rgba(117, 57, 145, 0.05) 55%, transparent 75%);
+[data-theme="default"] .nav {
+  backdrop-filter: none;
+  border-bottom-color: var(--line-strong);
+}
+[data-theme="default"] .login-card,
+[data-theme="default"] .board-head {
+  backdrop-filter: none;
+}
+
+/* Navy hairline frames: one firm rule around each sheet instead of soft glows. */
+[data-theme="default"] .panel {
+  border-color: var(--line-strong);
+}
+[data-theme="default"] .card {
+  border-color: var(--line);
+}
+[data-theme="default"] .card:hover {
+  border-color: var(--line-strong);
+}
+
+/* Marker: a brass index tab with a navy notch. */
+[data-theme="default"] .col-marker {
+  width: 28px;
+  height: 8px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--marker) 0 72%, var(--ink) 72% 100%);
+}
+[data-theme="default"] .brand-mark {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--ink);
+  box-shadow: inset 0 -4px 0 var(--marker);
+}
+[data-theme="default"] .dot {
+  border-radius: 2px;
+  background: var(--marker);
+}
+[data-theme="default"] .btn {
+  letter-spacing: 0.14em;
 }
