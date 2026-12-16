@@ -1,6 +1,7 @@
 using KanbanStudio.Api.Auth;
 using KanbanStudio.Api.Data;
 using KanbanStudio.Api.Limits;
+using KanbanStudio.Api.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using KanbanStudio.Api.Services;
 using KanbanStudio.Api.Tenancy;
@@ -56,13 +57,14 @@ builder.Services.AddCors(options =>
 var app = builder.Build();
 
 app.UseForwardedHeaders();
+app.UseSecurityHeaders(app.Environment);
 
-// Create schema (no migrations yet) and seed defaults
+// Apply migrations; Development also seeds the default user
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<KanbanDbContext>();
-    var initialPassword = DbInitializer.ResolveInitialPassword(app.Configuration, app.Environment);
-    await DbInitializer.InitializeAsync(db, initialPassword);
+    var seedPassword = DbInitializer.ResolveSeedPassword(app.Configuration, app.Environment);
+    await DbInitializer.InitializeAsync(db, seedPassword);
 }
 
 // Frontend and API share one origin in production; CORS is only for the Vite dev server

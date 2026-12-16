@@ -43,12 +43,21 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
     /// <summary>Guests one IP may create per day; high by default (every test client shares one address).</summary>
     public int GuestsPerIpPerDay { get; init; } = 1000;
 
+    /// <summary>The host environment; Development (the default) seeds the default user.</summary>
+    public string Environment { get; init; } = "Development";
+
     /// <summary>A database of its own for each factory; the app's migrations create it on startup.</summary>
     public string ConnectionString { get; } = TestPostgres.ConnectionStringFor($"test_{Guid.NewGuid():N}");
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        builder.UseEnvironment(Environment);
         builder.UseSetting("ConnectionStrings:Default", ConnectionString);
+        if (Environment != "Development")
+        {
+            // Required outside Development.
+            builder.UseSetting("Jwt:SigningKey", "test-signing-key-for-non-development-hosts");
+        }
         builder.UseSetting("RateLimiting:AuthPerMinute", AuthPerMinute.ToString());
         builder.UseSetting("RateLimiting:ChatPerMinute", ChatPerMinute.ToString());
         builder.UseSetting("AiLimits:ChatPerIpPerMinute", ChatPerIpPerMinute.ToString());

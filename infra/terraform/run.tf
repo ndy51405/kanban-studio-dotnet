@@ -60,7 +60,6 @@ resource "google_cloud_run_v2_service" "app" {
         for_each = {
           ConnectionStrings__Default = "kanban-db-conn"
           GEMINI_API_KEY             = "gemini-api-key"
-          INITIAL_ADMIN_PASSWORD     = "kanban-initial-password"
           Jwt__SigningKey            = "jwt-signing-key"
         }
         content {
