@@ -208,12 +208,12 @@ export const KanbanBoard = ({ user: _user, initialBoard }: KanbanBoardProps = {}
   }
 
   const secondaryButtonClass =
-    "btn rounded-(--radius-control) border border-(--line) bg-(--card) px-5 py-4 text-xs font-semibold uppercase tracking-[0.2em] text-(--ink) shadow-sm transition hover:bg-(--field) focus:outline-none focus:ring-2 focus:ring-(--focus) disabled:opacity-50";
+    "btn rounded-(--radius-control) border border-(--line) bg-(--card) px-5 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-(--ink) shadow-sm transition hover:bg-(--field) focus:outline-none focus:ring-2 focus:ring-(--focus) disabled:opacity-50";
 
   return (
     <div className="relative">
-      <main className="relative z-[1] mx-auto flex min-h-[calc(100vh-4rem)] max-w-[1500px] flex-col gap-10 px-6 pb-16 pt-10 max-[720px]:gap-6 max-[720px]:px-3.5">
-        <header className="panel board-head flex flex-col gap-6 rounded-(--radius-panel) border border-(--line) bg-(--panel) p-8 shadow-(--shadow-panel) backdrop-blur max-[720px]:p-6">
+      <main className="relative z-[1] mx-auto flex min-h-[calc(100vh-4rem)] max-w-[1500px] flex-col gap-6 px-6 pb-16 pt-6 max-[720px]:gap-4 max-[720px]:px-3.5">
+        <header className="panel board-head flex flex-col gap-4 rounded-(--radius-panel) border border-(--line) bg-(--panel) px-8 py-5 shadow-(--shadow-panel) backdrop-blur max-[720px]:px-5 max-[720px]:py-4">
           {error ? (
             <div
               role="alert"
@@ -230,12 +230,12 @@ export const KanbanBoard = ({ user: _user, initialBoard }: KanbanBoardProps = {}
             </div>
           ) : null}
 
-          <div className="flex flex-wrap items-start justify-between gap-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h1 className="font-display text-4xl font-semibold text-(--ink) max-[720px]:text-[28px]">
+              <h1 className="font-display text-3xl font-semibold text-(--ink) max-[720px]:text-2xl">
                 {t("board.title")}
               </h1>
-              <p className="mt-3 max-w-xl text-sm leading-6 text-(--ink-muted)">{t("board.description")}</p>
+              <p className="mt-1 max-w-xl text-sm leading-6 text-(--ink-muted)">{t("board.description")}</p>
             </div>
             <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
               <button

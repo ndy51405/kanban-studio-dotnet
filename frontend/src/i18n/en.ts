@@ -4,7 +4,7 @@
  */
 export const en = {
   // Navigation bar
-  "nav.brand": "Andy's Kanban Studio",
+  "nav.brand": "Andy's Side Project",
   "nav.locale": "Language",
   "nav.localeZh": "Traditional Chinese",
   "nav.localeEn": "English",
@@ -67,7 +67,7 @@ export const en = {
 
   // Board
   "board.loading": "Loading board...",
-  "board.title": "Kanban Studio",
+  "board.title": "AI-Powered Kanban",
   "board.description":
     "Keep momentum visible. Rename columns, drag cards between stages, and capture quick notes without getting buried in settings.",
   "board.aiAssistant": "AI Assistant",
@@ -84,6 +84,7 @@ export const en = {
   // Columns
   "column.cardCount": "{count} cards",
   "column.titleLabel": "Column title",
+  "column.titleRequired": "Column title can't be empty",
   "column.empty": "Drop a card here",
 
   // Cards

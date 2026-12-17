@@ -251,7 +251,7 @@ Markers are each theme's signature form: a brass-and-navy index tab (Default), a
 ## Components
 
 ### Navigation Bar
-Sticky, 64px, full width. Brand mark and "Andy's Kanban Studio" on the left (the possessive drops under 480px). Right: Locale segmented control (中 / EN), Theme menu button (swatch + name + chevron), then the user menu button (avatar + username, or "訪客" for a Guest). Under 720px the Locale and Theme controls fold into one settings button that opens a sheet below the bar. Guests get no extra badge or button: "save as account" lives only in the user menu.
+Sticky, 64px, full width. Brand mark and "Andy's Side Project" on the left (the possessive drops under 480px). Right: Locale segmented control (中 / EN), Theme menu button (swatch + name + chevron), then the user menu button (avatar + username, or "訪客" for a Guest). Under 720px the Locale and Theme controls fold into one settings button that opens a sheet below the bar. Guests get no extra badge or button: "save as account" lives only in the user menu.
 
 ### Buttons
 - **Primary:** full-width accent fill with accent ink, 14px/24px padding, control radius; hover brightens slightly, active presses 1px in Origami.
