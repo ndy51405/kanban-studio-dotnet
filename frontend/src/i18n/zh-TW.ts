@@ -3,7 +3,7 @@ import type { Messages } from "./en";
 /** Traditional Chinese strings. Typed against en.ts, so a missing or extra key fails the build. */
 export const zhTW: Messages = {
   // Navigation bar
-  "nav.brand": "Andy's Kanban Studio",
+  "nav.brand": "Andy's Side Project",
   "nav.locale": "語言",
   "nav.localeZh": "繁體中文",
   "nav.localeEn": "English",
@@ -66,12 +66,12 @@ export const zhTW: Messages = {
 
   // Board
   "board.loading": "載入看板中…",
-  "board.title": "Kanban Studio",
+  "board.title": "AI-Powered Kanban",
   "board.description": "讓進度一目了然。重新命名欄位、在各階段之間拖放卡片，隨手記下筆記，不必在設定裡打轉。",
   "board.aiAssistant": "AI 助理",
-  "board.reset": "重置為範例",
+  "board.reset": "重置為範本",
   "board.resetting": "重置中…",
-  "board.resetConfirm": "要把看板重置為範例資料嗎？你的變更會全部遺失。",
+  "board.resetConfirm": "要把看板重置為範本資料嗎？你的變更會全部遺失。",
   "board.dismiss": "關閉",
   "board.loadFailed": "無法載入最新的看板資料，先顯示本機的內容。",
   "board.saveFailed": "無法把變更存到伺服器。",
@@ -82,6 +82,7 @@ export const zhTW: Messages = {
   // Columns
   "column.cardCount": "{count} 張卡片",
   "column.titleLabel": "欄位名稱",
+  "column.titleRequired": "欄位名稱不能空白",
   "column.empty": "把卡片拖到這裡",
 
   // Cards

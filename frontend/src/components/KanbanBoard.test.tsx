@@ -55,6 +55,29 @@ describe("KanbanBoard", () => {
     );
   });
 
+  it("never saves a blank column title and restores the old one on blur", async () => {
+    render(<KanbanBoard />);
+    await screen.findAllByTestId(/column-/i);
+    const column = getFirstColumn();
+    const input = within(column).getByLabelText("Column title");
+    const original = (input as HTMLInputElement).value;
+    vi.mocked(global.fetch).mockClear();
+
+    await userEvent.clear(input);
+    await userEvent.type(input, "   ");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(within(column).getByRole("alert")).toHaveTextContent(/column title can.t be empty/i);
+    expect(global.fetch).not.toHaveBeenCalledWith(
+      "/api/kanban",
+      expect.objectContaining({ method: "PUT" })
+    );
+
+    await userEvent.tab();
+    expect(input).toHaveValue(original);
+    expect(input).not.toHaveAttribute("aria-invalid");
+    expect(within(column).queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("adds and removes a card and persists changes to API", async () => {
     render(<KanbanBoard />);
     await screen.findAllByTestId(/column-/i);

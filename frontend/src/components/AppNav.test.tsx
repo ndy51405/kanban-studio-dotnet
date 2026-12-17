@@ -23,7 +23,7 @@ describe("AppNav", () => {
 
   it("shows the brand, Locale switch and Theme menu, and no user menu when signed out", () => {
     renderNav();
-    expect(screen.getByText("Andy's Kanban Studio")).toBeInTheDocument();
+    expect(screen.getByText("Andy's Side Project")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Language" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Theme: Default" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /account menu/i })).not.toBeInTheDocument();

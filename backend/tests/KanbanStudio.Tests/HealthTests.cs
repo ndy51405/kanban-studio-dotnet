@@ -30,7 +30,7 @@ public class HealthTests
         var response = await client.GetAsync("/");
         Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
         var content = await response.Content.ReadAsStringAsync();
-        Assert.Contains("Kanban Studio", content);
+        Assert.Contains("AI-Powered Kanban", content);
     }
 
     [Fact]

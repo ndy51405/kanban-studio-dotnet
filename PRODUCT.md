@@ -21,7 +21,7 @@ The AI assistant changes the board itself (add, move, edit, delete cards, rename
 ## Operating Context
 
 - Two screens: sign-in (sign in, register, continue as **Guest**) and the board (five columns, drag and drop, card editing, reset to the **Sample Board**, AI chat sidebar with today's AI quota and undo).
-- A sticky top navigation bar on both screens: brand "Andy's Kanban Studio", **Locale** switch (中 / EN), **Theme** menu, and once signed in a user menu whose button shows the username (or "Guest"); for **Guests** that menu also holds "save as account".
+- A sticky top navigation bar on both screens: brand "Andy's Side Project", **Locale** switch (中 / EN), **Theme** menu, and once signed in a user menu whose button shows the username (or "Guest"); for **Guests** that menu also holds "save as account".
 - Interface in Traditional Chinese (`zh-TW`) and English (`en`); server error messages stay in English.
 
 ## Capabilities and Constraints
@@ -33,7 +33,7 @@ The AI assistant changes the board itself (add, move, edit, delete cards, rename
 
 ## Brand Commitments
 
-- Name shown in the interface: "Andy's Kanban Studio".
+- Name shown in the interface: "Andy's Side Project"; board heading "AI-Powered Kanban".
 - Theme colours pinned by the owner: Default, light khaki and deep navy (replaces the old navy/purple/yellow look); Origami, khaki and warm orange; Space, navy and teal with blue-grey cards set apart from the night ground; Forest, layered greens and browns.
 
 ## Evidence on Hand

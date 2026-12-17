@@ -57,7 +57,7 @@ describe("Home Page Authentication Flow", () => {
     await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
 
     expect(await screen.findAllByTestId(/column-/i)).toHaveLength(5);
-    expect(screen.getByRole("heading", { name: "Kanban Studio" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "AI-Powered Kanban" })).toBeInTheDocument();
     expect(JSON.parse(window.localStorage.getItem(SESSION_STORAGE_KEY)!)).toEqual(validSession);
   });
 
@@ -69,7 +69,7 @@ describe("Home Page Authentication Flow", () => {
     await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/invalid username or password/i);
-    expect(screen.queryByRole("heading", { name: "Kanban Studio" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "AI-Powered Kanban" })).not.toBeInTheDocument();
     expect(window.localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
   });
 
@@ -90,7 +90,7 @@ describe("Home Page Authentication Flow", () => {
     render(<App />);
 
     expect(await screen.findAllByTestId(/column-/i)).toHaveLength(5);
-    expect(screen.getByRole("heading", { name: "Kanban Studio" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "AI-Powered Kanban" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /sign in/i })).not.toBeInTheDocument();
   });
 
