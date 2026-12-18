@@ -2,8 +2,17 @@
 
 一個結合 **AI 專案助理**的看板（Kanban）網站。拖放卡片管理工作，也可以直接用自然語言請 AI 新增、移動、修改卡片，或詢問看板的現況。
 
-- **線上網址**：https://kanban-studio-906210980840.asia-east1.run.app （Google Cloud Run，asia-east1）
+- **線上網址**：https://kanban.andychoutw.com （Google Cloud Run，asia-east1）
 - **技術**：React 19 + TypeScript ／ ASP.NET Core 10 ／ PostgreSQL ／ Google Gemini ／ Cloud Run ／ Terraform ／ GitHub Actions
+
+---
+
+## 這個專案讓我學到的事
+
+1. **用 AI 原生（AI-native）的工作流程從零打造產品**：用 `/grill-with-docs` 讓 AI 反覆追問，釐清產品規格與設計決策；以 TDD 搭配多個 AI agent 平行開發（swarm）；最後由我以 human-in-the-loop 的方式審核每個 PR。
+2. **建置 CI/CD**：本機以 Docker Compose 開發測試，開 PR 時，GitHub Actions 自動跑單元測試與整合測試；merge 後自動部署到 Google Cloud Run，搭配 Cloud SQL for PostgreSQL，完成全雲端的雲原生（cloud-native）應用。
+3. **在既有應用中加入 AI 功能**：用自然語言取代原本的人工輸入作業，為企業的 AI 轉型累積實作經驗。
+4. **安全與多租戶**：分階段實作多租戶隔離架構；以 IAM 控管雲端權限，以 Secret Manager 保管機密，API Key、密碼等敏感資訊都不寫進程式碼或映像檔。
 
 ---
 
@@ -23,7 +32,7 @@
 
 ### 用自然語言管理看板
 
-打開右側的 **AI Assistant**，可以這樣說：
+打開右側的 **AI Assistant**，可以這樣說（中英文皆可）：
 
 - 「Add a card 'Prepare demo slides' to Backlog」：新增卡片
 - 「Move 'Align roadmap themes' to In Progress」：移動卡片
