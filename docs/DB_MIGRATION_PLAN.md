@@ -34,10 +34,11 @@ PLAN.md 原本寫在 `database.tf` 改成 `db-f1-micro`，這個做法行不通�
 
 - PostgreSQL 16 以上預設會建成 Enterprise Plus，所以 `edition` 一定要明寫。
 - Google 不建議共用核心用在正式環境，也不提供 SLA。這個 side project 可以接受；記憶體或連線不夠時，改 `tier` 成 `db-g1-small`（約 US$26）再 apply，會重新啟動一次，不必再搬家。
+  - **共用核心（Shared-core）** 指與同台實體主機上的其他租戶共享 CPU 資源，效能可能受鄰居負載影響；**不提供 SLA** 表示 Google 不保證月度可用性，若因底層維護或資源競爭短暫中斷也不負賠償責任。
 
 ### 連線數
 
-`db-f1-micro` 的 `max_connections` 預設是 [25](https://docs.cloud.google.com/sql/docs/postgres/flags)。部署時新舊 revision 會同時存在，最多 3 + 3 個 instance：
+`db-f1-micro` 的 `max_connections` 預設是 [25](https://docs.cloud.google.com/sql/docs/postgres/flags)。部署切換期間，Cloud Run 服務的新舊 revision（修訂版本）會同時存在，最多 3 + 3 個 instance：
 
 | 每個 instance 的 `Maximum Pool Size` | 部署時最多連線 | 結果 |
 | :--- | :--- | :--- |
@@ -46,11 +47,11 @@ PLAN.md 原本寫在 `database.tf` 改成 `db-f1-micro`，這個做法行不通�
 
 ### 搬遷方式：停寫後 `pg_dump` / `pg_restore`
 
-| 方式 | 決定 | 原因 |
-| :--- | :--- | :--- |
-| `pg_dump` 經 Cloud SQL Auth Proxy | **採用** | 只需要一般的 SQL 連線，不依賴試用機的管理功能；資料很小，停寫約 10 分鐘 |
-| `gcloud sql export` / `import` | 備案 | 要另建 bucket 和權限；文件沒有說明試用機是否支援 |
-| Database Migration Service | 不用 | 為了接近零停機，要設定複寫，對這個規模太重 |
+| 方式 | 說明 | 決定 | 原因 |
+| :--- | :--- | :--- | :--- |
+| `pg_dump` 經 Cloud SQL Auth Proxy | 本機透過 Auth Proxy 加密通道，用 PostgreSQL 原生工具匯出與還原 | **採用** | 只需要一般的 SQL 連線，不依賴試用機的管理功能；資料很小，停寫約 10 分鐘 |
+| `gcloud sql export` / `import` | 透過 Cloud SQL 託管功能，先匯出至 GCS bucket 再匯入新執行個體 | 備案 | 要另建 bucket 和權限；文件沒有說明試用機是否支援 |
+| Database Migration Service | GCP 全託管搬遷服務，透過持續資料複寫實現接近零停機切換 | 不用 | 為了接近零停機，要設定複寫，對這個規模太重 |
 
 ---
 

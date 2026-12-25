@@ -1,0 +1,62 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "design-mockups",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "C:/Users/ndy51/AppData/Local/Temp/claude/s/686191827864/scratchpad/serve.mjs",
+        "C:/Users/ndy51/projects/kanban-studio-dotnet/docs/design",
+        "5199"
+      ],
+      "port": 5199
+    },
+    {
+      "name": "api",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "backend/src/KanbanStudio.Api",
+        "--urls",
+        "http://localhost:8010"
+      ],
+      "port": 8010,
+      "autoPort": false
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "run",
+        "dev"
+      ],
+      "port": 3000,
+      "env": {
+        "API_TARGET": "http://localhost:8010"
+      },
+      "autoPort": false
+    },
+    {
+      "name": "web-3001",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "3001",
+        "--strictPort"
+      ],
+      "port": 3001,
+      "env": {
+        "API_TARGET": "http://localhost:8010"
+      },
+      "autoPort": false
+    }
+  ]
+}
