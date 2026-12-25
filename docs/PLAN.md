@@ -4,6 +4,7 @@
 
 - 實際部署的逐步紀錄：[DEPLOY_GCP_LOG.md](DEPLOY_GCP_LOG.md)
 - CI/CD 設定：[CICD.md](CICD.md)
+- 資料庫搬遷與正規化計畫：[DB_MIGRATION.md](DB_MIGRATION.md)
 - 基礎建設（Terraform）：[infra/terraform/README.md](../infra/terraform/README.md)
 
 狀態標示：✅ 完成　🟡 部分完成　❌ 未開始
@@ -44,7 +45,7 @@ flowchart LR
 | P0 | 密碼與預設帳號 | ✅ | 正式環境不再建立 `user`；已經存在的 `user` 帳號要手動刪除或改密碼 |
 | P0 | CORS、流量限制 | ✅ | — |
 | P0 | 安全標頭、容器以非 root 執行 | ✅ | — |
-| P0 | Cloud SQL 試用到期（約 2027-01-08） | ❌ | **最急**：仍是 Enterprise Plus N-8、備份關閉；降規格、開備份，見 4.1 |
+| P0 | Cloud SQL 試用到期（約 2027-01-08） | ❌ | **最急**：仍是 Enterprise Plus N-8、備份關閉；另建小規格並搬移資料，見 4.1 |
 | P1 | EF Core + PostgreSQL + Migrations | ✅ | — |
 | P1 | 正規化資料表、細粒度 API、樂觀鎖 | ❌ | 輸入驗證已完成；其餘見 4.2 |
 | P2 | AI 治理（function calling、韌性、配額） | 🟡 | 已有每日額度、輸出驗證、復原、對話歷史上限、prompt injection 防護、503 備援；缺 function calling、重試與斷路器、串流、token 用量，見 4.3 |
@@ -116,7 +117,7 @@ flowchart LR
 
 ### 4.1 P0：上線前與費用（最優先）
 
-- [ ] **Cloud SQL 試用約 2027-01-08 到期**：在 `infra/terraform/database.tf` 改成 `ENTERPRISE` + 小規格（例如 `db-f1-micro`），開啟自動備份與 PITR。試用的 Enterprise Plus N-8 到期後每月費用很高。
+- [ ] **Cloud SQL 試用約 2027-01-08 到期**：試用機的設定不能修改，所以另建 `ENTERPRISE` + `db-f1-micro`（開啟自動備份與 PITR），再把資料搬過去。步驟見 [DB_MIGRATION.md](DB_MIGRATION.md) 第 1～4 節。
 - [ ] 設定帳單預算警示（例如每月 US$30，50%／90%／100% 通知）與 Gemini 金鑰的用量上限。
 - [x] Gemini API 金鑰從網址參數 `?key=` 改成 `x-goog-api-key` 標頭，避免出現在日誌中。
 - [x] 安全標頭：`Strict-Transport-Security`、`Content-Security-Policy`、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`。另外加了 `Referrer-Policy`；HSTS 只在非開發環境的 HTTPS 請求送出（`Security/SecurityHeaders.cs`）。
@@ -128,7 +129,7 @@ flowchart LR
 
 目前每次拖曳或編輯都用 `PUT /api/kanban` 覆寫整份看板 JSON，同時操作時後寫的會蓋掉先寫的（lost update）。
 
-- [ ] 把 `board_json` 拆成正規化的資料表：`Boards`（每個租戶可以有多張）、`Columns`（`Position`、`WipLimit`）、`Cards`（`Position`、`Priority`、`AssigneeId`、`DueDate`）、`ChatSessions` / `ChatMessages`。用 expand／contract 的方式分次遷移（見第 5 節）。
+- [ ] 把 `board_json` 拆成正規化的資料表：`Boards`（每個租戶可以有多張）、`Columns`（`Position`、`WipLimit`）、`Cards`（`Position`、`Priority`、`AssigneeId`、`DueDate`）、`ChatSessions` / `ChatMessages`。用 expand／contract 的方式分四次發版，ER model 與 SQL 見 [DB_MIGRATION.md](DB_MIGRATION.md) 第 5～7 節。
 - [ ] 細粒度 API：`POST /api/boards/{boardId}/cards`、`PATCH .../cards/{cardId}`、`POST .../cards/{cardId}/move`（fractional index 排序）、`DELETE .../cards/{cardId}`、欄位的新增與修改。
 - [ ] 樂觀鎖：用 PostgreSQL 的 `xmin` 當 row version，搭配 `ETag` / `If-Match`，過期的更新回 `409 Conflict`。
 - [x] 輸入驗證：標題與內容長度上限、欄位 ID 正確、請求大小上限。沒有用 FluentValidation，而是自己寫的 `BoardValidator`（見 3.3）。
