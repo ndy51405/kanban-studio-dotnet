@@ -6,7 +6,7 @@
 | :--- | :--- |
 | `apis.tf` | 需要的 GCP API |
 | `registry.tf` | Artifact Registry `kanban`，清除政策：保留最新 10 個映像檔 |
-| `database.tf` | Cloud SQL `kanban-db`、資料庫 `kanban`、使用者 `kanban` |
+| `database.tf` | Cloud SQL `kanban-db`（試用機）、`kanban-pg`（搬遷目標），兩者各有資料庫 `kanban`；`kanban-db` 的使用者 `kanban` |
 | `secrets.tf` | 4 個 secret 的容器（含 JWT 簽章金鑰），以及 `kanban-run` 的讀取權限 |
 | `run.tf` | 服務帳號 `kanban-run`、Cloud Run `kanban-studio` |
 | `iap.tf` | `iap_enabled` 時：IAP 呼叫 Cloud Run 的權限、可以登入的帳號；關閉時：開放 `allUsers` 呼叫 |
@@ -76,6 +76,6 @@ terraform apply tf.plan
 
 ## 之後怎麼改
 
-改 `.tf` 檔，跑 `plan` 確認差異，再 `apply`。例如 Cloud SQL 試用到期前要降規格，就在 `database.tf` 把 `edition` 改成 `ENTERPRISE`、`tier` 改成較小的規格。換規格會讓資料庫重新啟動一下，請先看 plan 確認不是 `must be replaced`。
+改 `.tf` 檔，跑 `plan` 確認差異，再 `apply`。試用機 `kanban-db` 不能直接降規格，資料要搬到 `kanban-pg`，步驟見 [DB_MIGRATION_PLAN.md](../../docs/DB_MIGRATION_PLAN.md)。Cloud Run 服務使用的 `kanban-db-conn` 版本由 `db_conn_version` 變數固定，改這個變數就會切換資料庫。
 
-`kanban-db` 設了 `prevent_destroy`，Terraform 不會刪除它。真的要刪除時，要先拿掉這一行。
+`kanban-db` 和 `kanban-pg` 都設了 `prevent_destroy`，Terraform 不會刪除它們。真的要刪除時，要先拿掉這一行。

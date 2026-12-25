@@ -1,5 +1,5 @@
 # kanban-db is the 30-day Enterprise Plus free-trial instance (ends around 2027-01-08).
-# Before then, change tier/edition here (e.g. ENTERPRISE + db-f1-micro) or replace the instance.
+# A trial instance cannot be resized, so its data moves to kanban-pg below (docs/DB_MIGRATION_PLAN.md).
 resource "google_sql_database_instance" "main" {
   name                = "kanban-db"
   region              = var.region
@@ -72,4 +72,51 @@ resource "google_sql_user" "kanban" {
   lifecycle {
     ignore_changes = [password]
   }
+}
+
+# kanban-pg replaces kanban-db. PostgreSQL 16+ defaults to Enterprise Plus, so edition must stay explicit.
+resource "google_sql_database_instance" "pg" {
+  name                = "kanban-pg"
+  region              = var.region
+  database_version    = "POSTGRES_18"
+  deletion_protection = true
+
+  settings {
+    edition                     = "ENTERPRISE"
+    tier                        = "db-f1-micro"
+    availability_type           = "ZONAL"
+    disk_type                   = "PD_SSD"
+    disk_size                   = 10
+    disk_autoresize             = true
+    disk_autoresize_limit       = 20
+    deletion_protection_enabled = true
+
+    backup_configuration {
+      enabled                        = true
+      start_time                     = "18:00" # UTC, 02:00 in Taiwan
+      point_in_time_recovery_enabled = true
+      transaction_log_retention_days = 7
+
+      backup_retention_settings {
+        retained_backups = 7
+        retention_unit   = "COUNT"
+      }
+    }
+
+    ip_configuration {
+      ipv4_enabled = true # No authorized networks: reachable only through the Auth Proxy or Cloud Run.
+      ssl_mode     = "ENCRYPTED_ONLY"
+    }
+  }
+
+  lifecycle {
+    prevent_destroy = true
+    # After an automatic resize, do not try to shrink the disk back.
+    ignore_changes = [settings[0].disk_size]
+  }
+}
+
+resource "google_sql_database" "pg_kanban" {
+  name     = "kanban"
+  instance = google_sql_database_instance.pg.name
 }
