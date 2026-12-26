@@ -93,13 +93,19 @@ sequenceDiagram
 
 ### 階段 A：建立新執行個體（不影響服務）
 
+**階段概述：** 這個階段準備好新資料庫，但 App 仍然使用舊資料庫。
+
+- **要做的事**：你先把 App 固定在目前的 secret 版本（連線字串的版本），用 Terraform 建立 `kanban-pg`，再建立資料庫帳號，並存入新的連線字串。
+- **完成後的狀態**：新資料庫 `kanban` 是空的，Cloud Run 同時接上新舊兩個資料庫，`kanban-db-conn` 有新舊兩個版本。
+- **對使用者的影響**：網站照常運作。
+
 **A1. 查出目前的 secret 版本**，以下假設是 `1`：
 
 ```powershell
 gcloud secrets versions list kanban-db-conn --project=kanban-prod-517109
 ```
 
-**新手說明：**
+**指令說明：**
 
 
 - 這行指令列出 `kanban-db-conn` 這個 secret 的所有版本。**Secret** 是 Secret Manager 保管的機密資料，這裡存的是資料庫連線字串；每次更新內容都會多一個版本號，舊版本仍然保留。
@@ -185,7 +191,7 @@ variable "db_conn_version" {
 
 > **一定要先固定版本，才能新增 secret 版本。** 現在用的是 `latest`，而環境變數在[每個 instance 啟動時](https://docs.cloud.google.com/run/docs/configuring/secrets)才讀取。沒有固定的話，一新增版本，下次冷啟動就會連到還沒有資料的新資料庫。
 
-**新手說明：**
+**指令說明：**
 
 
 這一步只修改檔案，線上環境要到 A3 才會改變。**Terraform** 是用程式碼描述雲端資源的工具，它會比對程式碼和現況，再補上差異。
@@ -206,7 +212,7 @@ terraform plan "-out=tf.plan"
 terraform apply tf.plan
 ```
 
-**新手說明：**
+**指令說明：**
 
 
 - `cd` 切換到 Terraform 程式碼所在的目錄，Terraform 只讀取目前目錄的 `.tf` 檔。
@@ -225,7 +231,7 @@ gcloud secrets versions add kanban-db-conn --data-file="$($f.FullName)" --projec
 Remove-Item $f; Remove-Variable NewPw, b
 ```
 
-**新手說明：**
+**指令說明：**
 
 
 - 第 1 行產生隨機密碼：先取得 24 個隨機位元組，再轉成 48 個十六進位字元，存在變數 `$NewPw`。這種密碼只有數字和 a～f，不含會破壞連線字串格式的 `;`。
@@ -238,13 +244,19 @@ Remove-Item $f; Remove-Variable NewPw, b
 
 ### 階段 B：預演（不影響服務）
 
+**階段概述：** 這個階段用線上資料的副本練習一次搬遷，在正式停寫之前先找出問題。
+
+- **要做的事**：你從本機連上新舊資料庫，把資料複製到練習用的資料庫 `kanban_rehearsal`，核對兩邊內容，檢查看板資料的格式，最後刪除練習用的資料庫。
+- **完成後的狀態**：你確認搬遷指令可以成功執行，也知道大約要花多久。正式的新資料庫仍然是空的。
+- **對使用者的影響**：網站照常運作，因為這個階段只讀取舊資料庫。
+
 **B1. 開啟 proxy**，另開一個視窗並保持執行：
 
 ```powershell
 .\cloud-sql-proxy.exe --gcloud-auth "kanban-prod-517109:asia-east1:kanban-db?port=6543" "kanban-prod-517109:asia-east1:kanban-pg?port=6544"
 ```
 
-**新手說明：**
+**指令說明：**
 
 
 - **Cloud SQL Auth Proxy** 是在你電腦上執行的連線程式，它用你的 Google 身分建立加密通道，所以資料庫不必對外開放網路。
@@ -263,7 +275,7 @@ $New = "-h","host.docker.internal","-p","6544","-U","kanban"
 function Invoke-Pg { $env:PGPASSWORD = $args[0]; $rest = $args[1..($args.Count - 1)]; docker run --rm -e PGPASSWORD -v "${PWD}:/w" -w /w postgres:18 @rest }
 ```
 
-**新手說明：**
+**指令說明：**
 
 
 - 第 1 行在你的家目錄建立 `kanban-migration` 資料夾並切換進去，`-Force` 表示資料夾已經存在也不報錯。
@@ -288,7 +300,7 @@ Invoke-Pg $NewPw psql @New -d kanban_rehearsal -f verify.sql
 - 用 `kanban` 帳號還原，資料表的擁有者才會是 `kanban`。App 用這個帳號在啟動時跑 migration，不是擁有者就不能改 schema。
 - 用 `-t 'public.*'` 而不是 `-n public`：後者會多出 `CREATE SCHEMA public`，還原時失敗。
 
-**新手說明：**
+**指令說明：**
 
 
 - 第 1 行在新執行個體建立練習用的資料庫 `kanban_rehearsal`，正式的 `kanban` 保持空白。
@@ -303,7 +315,7 @@ Invoke-Pg $NewPw psql @New -d kanban_rehearsal -f verify.sql
 Invoke-Pg $NewPw psql @New -d kanban_rehearsal -f preflight.sql
 ```
 
-**新手說明：**
+**指令說明：**
 
 
 - `psql` 是 PostgreSQL 的命令列工具，`-f preflight.sql` 表示執行檔案裡的 SQL。
@@ -316,13 +328,19 @@ Invoke-Pg $NewPw psql @New -d kanban_rehearsal -f preflight.sql
 gcloud sql databases delete kanban_rehearsal --instance=kanban-pg --project=kanban-prod-517109
 ```
 
-**新手說明：**
+**指令說明：**
 
 
 - 這行指令刪除練習用的資料庫，`gcloud` 會要求你輸入 `y` 確認。執行前請看清楚名稱是 `kanban_rehearsal`，不是 `kanban`。
 - B3 花的時間可以用來估計正式切換時需要停寫多久。
 
 ### 階段 C：正式切換（停寫約 10 分鐘）
+
+**階段概述：** 這個階段把正式資料搬到新資料庫，並讓 App 改用新資料庫。
+
+- **要做的事**：你先把舊資料庫設成唯讀（只能查詢，不能寫入），搬移並核對資料，再切換 App 使用的 secret 版本，最後在網站上驗證功能。
+- **完成後的狀態**：App 讀寫 `kanban-pg`。舊資料庫保持唯讀，留著供回滾（退回切換前的狀態）使用。
+- **對使用者的影響**：使用者約有 10 分鐘只能看看板，不能儲存、註冊、以訪客登入或使用 AI 對話。這是四個階段中唯一影響服務的階段，請選在使用人數少的時候執行。
 
 開始前確認沒有正在執行的 CI 部署，切換期間也不要合併 PR。
 
@@ -335,7 +353,7 @@ Invoke-Pg $OldPw psql @Old -d kanban -c "SELECT count(pg_terminate_backend(pid))
 
 這段期間可以看看板，但儲存、註冊、訪客登入和 AI 對話都會失敗。冷啟動也可能失敗，因為 App 啟動時會執行 migration 檢查。
 
-**新手說明：**
+**指令說明：**
 
 
 - 停止寫入是為了讓匯出的資料是最終版本。如果匯出後還有人寫入舊資料庫，那些內容就不會搬到新資料庫。
@@ -351,7 +369,7 @@ Invoke-Pg $OldPw psql @Old -d kanban -f verify.sql
 Invoke-Pg $NewPw psql @New -d kanban -f verify.sql
 ```
 
-**新手說明：**
+**指令說明：**
 
 
 - 這一步和 B3 的流程相同，差別是這次還原到正式的資料庫 `kanban`，而且資料已經停止變動。
@@ -367,7 +385,7 @@ terraform plan "-out=tf.plan"
 terraform apply tf.plan
 ```
 
-**新手說明：**
+**指令說明：**
 
 
 - `db_conn_version` 改成 `"2"` 之後，Cloud Run 會讀取 A4 建立的新連線字串。
@@ -376,18 +394,18 @@ terraform apply tf.plan
 
 **C4. 驗證：**
 
-- [ ] 用既有帳號登入，看到原本的看板。
-- [ ] 移動一張卡片，重新整理後還在。
-- [ ] 訪客登入成功（證明 identity 序列有正確搬移）。
-- [ ] AI 對話成功，剩餘次數有減少。
-- [ ] Cloud Run 日誌沒有資料庫錯誤。
-- [ ] 主控台的 `kanban-pg` 有連線；手動建立一次備份：
+- [X] 用既有帳號登入，看到原本的看板。
+- [X] 移動一張卡片，重新整理後還在。
+- [X] 訪客登入成功（證明 identity 序列有正確搬移）。
+- [X] AI 對話成功，剩餘次數有減少。
+- [X] Cloud Run 日誌沒有資料庫錯誤。
+- [X] 主控台的 `kanban-pg` 有連線；手動建立一次備份：
 
 ```powershell
 gcloud sql backups create --instance=kanban-pg --project=kanban-prod-517109
 ```
 
-**新手說明：**
+**指令說明：**
 
 
 - 前面的檢查清單要在網站上手動操作，它們分別確認登入、寫入、新增資料和 AI 額度都能在新資料庫正常運作。
@@ -395,6 +413,12 @@ gcloud sql backups create --instance=kanban-pg --project=kanban-prod-517109
 - 最後的指令立刻替新資料庫建立一份備份，不必等到半夜的自動備份。
 
 ### 階段 D：清理（切換後觀察 7 天）
+
+**階段概述：** 這個階段在新資料庫穩定運作 7 天之後，移除舊資料庫的相關設定。
+
+- **要做的事**：你把新帳號納入 Terraform，移除舊資料庫的掛載與程式碼，停用舊的 secret 版本，刪除本機的備份檔，再演練一次備份還原。
+- **完成後的狀態**：Terraform 只管理 `kanban-pg`，試用機放著等到期。
+- **對使用者的影響**：網站照常運作，但移除掛載之後就不能快速回滾，所以觀察期結束前不要開始第 3 項。
 
 1. 把這次的 Terraform 修改 commit。
    - Commit 把修改記錄到 Git，讓程式碼和線上環境一致。C3 改過的 `db_conn_version` 一定要包含在內，否則之後有人用舊程式碼 `apply`，App 會切回舊資料庫。

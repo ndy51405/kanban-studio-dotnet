@@ -29,5 +29,5 @@ variable "iap_members" {
 variable "db_conn_version" {
   description = "Version of the kanban-db-conn secret the service uses. Changing it switches databases."
   type        = string
-  default     = "1"
+  default     = "2"
 }
