@@ -2,6 +2,7 @@
 *.tfstate
 *.tfstate.*
 *.tfplan
+tf.plan
 terraform.tfvars
 *_override.tf
 crash.log
