@@ -188,6 +188,6 @@ flowchart LR
 詳細說明：
 
 - [docs/DEPLOY_GCP_LOG.md](docs/DEPLOY_GCP_LOG.md)：從零部署到 GCP 的完整紀錄
-- [docs/CICD.md](docs/CICD.md)：CI/CD 流程與設定
+- [docs/CICD_TUTORIAL.md](docs/CICD_TUTORIAL.md)：CI/CD 流程與設定
 - [infra/terraform/README.md](infra/terraform/README.md)：Terraform 使用方式
 - [docs/PLAN.md](docs/PLAN.md)：目前進度、設計決定與後續規劃

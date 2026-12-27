@@ -1,11 +1,11 @@
-# 資料庫遷移計畫（`DB_MIGRATION.md`）
+# 資料庫遷移計畫（`DB_MIGRATION_PLAN.md`）
 
 這份計畫包含兩件互相獨立的工作，**先搬家，再改 schema**：
 
 1. **搬遷（第 1～4 節）**：另建 Cloud SQL Enterprise `db-f1-micro`，把資料從試用執行個體 `kanban-db` 搬過去。**要在 2027-01-08 之前完成**，建議最晚 1 月 3 日切換。
 2. **正規化（第 5～8 節）**：[PLAN.md](PLAN.md) 4.2 P1 的 schema migration，把 `board_json` 拆成資料表，分四次發版。沒有期限，等新資料庫穩定並有備份之後再開始。
 
-> 狀態：規劃中，尚未執行。Terraform、程式碼和線上資料庫都還沒有改。
+> 狀態：搬遷（第 1～4 節）已完成。網站在 2026-12-26 切換到 `kanban-pg`；階段 D 在 2026-12-27 執行，沒有等滿 7 天觀察期。正規化（第 5～8 節）尚未開始。
 >
 > 試用到期日來自 [DEPLOY_GCP_LOG.md](DEPLOY_GCP_LOG.md) 的紀錄，動手前請先在主控台確認實際日期。
 
@@ -93,11 +93,24 @@ sequenceDiagram
 
 ### 階段 A：建立新執行個體（不影響服務）
 
+**階段概述：** 這個階段準備好新資料庫，但 App 仍然使用舊資料庫。
+
+- **要做的事**：你先把 App 固定在目前的 secret 版本（連線字串的版本），用 Terraform 建立 `kanban-pg`，再建立資料庫帳號，並存入新的連線字串。
+- **完成後的狀態**：新資料庫 `kanban` 是空的，Cloud Run 同時接上新舊兩個資料庫，`kanban-db-conn` 有新舊兩個版本。
+- **對使用者的影響**：網站照常運作。
+
 **A1. 查出目前的 secret 版本**，以下假設是 `1`：
 
 ```powershell
 gcloud secrets versions list kanban-db-conn --project=kanban-prod-517109
 ```
+
+**指令說明：**
+
+
+- 這行指令列出 `kanban-db-conn` 這個 secret 的所有版本。**Secret** 是 Secret Manager 保管的機密資料，這裡存的是資料庫連線字串；每次更新內容都會多一個版本號，舊版本仍然保留。
+- 這行指令只顯示版本號、狀態和建立時間，不會顯示密碼，也不會修改任何東西。
+- A2 要把 Cloud Run 固定在目前的版本，所以你要先知道版本號是多少。
 
 **A2. 修改 Terraform。**
 
@@ -178,6 +191,18 @@ variable "db_conn_version" {
 
 > **一定要先固定版本，才能新增 secret 版本。** 現在用的是 `latest`，而環境變數在[每個 instance 啟動時](https://docs.cloud.google.com/run/docs/configuring/secrets)才讀取。沒有固定的話，一新增版本，下次冷啟動就會連到還沒有資料的新資料庫。
 
+**指令說明：**
+
+
+這一步只修改檔案，線上環境要到 A3 才會改變。**Terraform** 是用程式碼描述雲端資源的工具，它會比對程式碼和現況，再補上差異。
+
+- `database.tf` 描述新的執行個體 `kanban-pg`，以及裡面名為 `kanban` 的空資料庫。**執行個體（Instance）** 是一台資料庫伺服器，一台可以放多個資料庫。
+- `deletion_protection` 和 `prevent_destroy` 防止有人誤刪資料庫：前者讓刪除動作失敗，後者讓 Terraform 拒絕產生刪除計畫。
+- `backup_configuration` 開啟每日備份和 PITR。**PITR（Point-in-Time Recovery）** 是把資料庫還原到過去某個時間點的功能。
+- `variables.tf` 新增變數 `db_conn_version`，它決定 App 讀取哪一版連線字串，C3 就是靠修改它來切換資料庫。
+- `run.tf` 的 `instances` 讓 Cloud Run 同時接上新舊兩個資料庫。Cloud Run 會替每個執行個體在 `/cloudsql/` 底下建立一個 **Unix socket**，也就是同一台機器內的程式用來互相溝通的特殊檔案。
+- `run.tf` 的 `version` 是一個條件式：連線字串使用 `db_conn_version` 指定的版本，其他 secret 維持 `latest`（最新版）。
+
 **A3. 套用。** plan 應該是新增 2 個、修改 1 個（Cloud Run）、刪除 0 個；`kanban-db` 不能有任何變動：
 
 ```powershell
@@ -186,6 +211,15 @@ $env:GOOGLE_OAUTH_ACCESS_TOKEN = gcloud auth print-access-token
 terraform plan "-out=tf.plan"
 terraform apply tf.plan
 ```
+
+**指令說明：**
+
+
+- `cd` 切換到 Terraform 程式碼所在的目錄，Terraform 只讀取目前目錄的 `.tf` 檔。
+- `$env:GOOGLE_OAUTH_ACCESS_TOKEN = ...` 讓 Terraform 借用你的 `gcloud` 登入身分。**Access token** 是約 1 小時後過期的通行證；過期時重跑這一行即可，不要把它貼給別人。
+- `terraform plan` 只預覽差異，不會修改任何東西。`-out=tf.plan` 把預覽結果存成檔案。輸出中的 `+` 是新增、`~` 是修改、`-` 是刪除。
+- `terraform apply tf.plan` 照著剛才存下的計畫執行，所以實際變更會和你看過的內容一致。建立資料庫通常要等幾分鐘以上，`kanban-pg` 從這時開始計費。
+- Plan 結果和預期不同時，不要執行 `apply`，先找出原因。
 
 **A4. 建立 `kanban` 帳號與新連線字串**（同一個視窗執行，密碼不會顯示）：
 
@@ -197,15 +231,38 @@ gcloud secrets versions add kanban-db-conn --data-file="$($f.FullName)" --projec
 Remove-Item $f; Remove-Variable NewPw, b
 ```
 
+**指令說明：**
+
+
+- 第 1 行產生隨機密碼：先取得 24 個隨機位元組，再轉成 48 個十六進位字元，存在變數 `$NewPw`。這種密碼只有數字和 a～f，不含會破壞連線字串格式的 `;`。
+- 第 2 行在 `kanban-pg` 建立 PostgreSQL 帳號 `kanban`，App 之後用它登入資料庫。這個帳號和看板網站的使用者、GCP 的服務帳號都不同。
+- 第 3 行把連線字串寫進暫存檔。**連線字串（Connection string）** 是 App 連線資料庫所需的資訊，包含主機、資料庫名稱、帳號、密碼和連線池上限。
+- 第 4 行把暫存檔的內容新增為 `kanban-db-conn` 的下一個版本。App 固定使用版本 `1`，所以這時還不會連到新資料庫。
+- 第 5 行刪除暫存檔和密碼變數，之後密碼只保存在 Secret Manager。
+
 記下新版本號，以下假設是 `2`。
 
 ### 階段 B：預演（不影響服務）
+
+**階段概述：** 這個階段用線上資料的副本練習一次搬遷，在正式停寫之前先找出問題。
+
+- **要做的事**：你從本機連上新舊資料庫，把資料複製到練習用的資料庫 `kanban_rehearsal`，核對兩邊內容，檢查看板資料的格式，最後刪除練習用的資料庫。
+- **完成後的狀態**：你確認搬遷指令可以成功執行，也知道大約要花多久。正式的新資料庫仍然是空的。
+- **對使用者的影響**：網站照常運作，因為這個階段只讀取舊資料庫。
 
 **B1. 開啟 proxy**，另開一個視窗並保持執行：
 
 ```powershell
 .\cloud-sql-proxy.exe --gcloud-auth "kanban-prod-517109:asia-east1:kanban-db?port=6543" "kanban-prod-517109:asia-east1:kanban-pg?port=6544"
 ```
+
+**指令說明：**
+
+
+- **Cloud SQL Auth Proxy** 是在你電腦上執行的連線程式，它用你的 Google 身分建立加密通道，所以資料庫不必對外開放網路。
+- `--gcloud-auth` 讓 proxy 使用你的 `gcloud` 登入身分。
+- 後面兩個參數指定執行個體和本機的 port（連接埠，同一台電腦上區分不同服務的編號）：連到本機 `6543` 就是連到舊的 `kanban-db`，連到 `6544` 就是連到新的 `kanban-pg`。
+- Proxy 要持續執行到階段 C 結束。關掉這個視窗，後面的資料庫指令就會連不上。
 
 **B2. 準備變數與工作目錄。** 在 repo 之外的目錄執行，備份檔含有使用者資料，不能 commit：
 
@@ -217,6 +274,16 @@ $Old = "-h","host.docker.internal","-p","6543","-U","kanban"
 $New = "-h","host.docker.internal","-p","6544","-U","kanban"
 function Invoke-Pg { $env:PGPASSWORD = $args[0]; $rest = $args[1..($args.Count - 1)]; docker run --rm -e PGPASSWORD -v "${PWD}:/w" -w /w postgres:18 @rest }
 ```
+
+**指令說明：**
+
+
+- 第 1 行在你的家目錄建立 `kanban-migration` 資料夾並切換進去，`-Force` 表示資料夾已經存在也不報錯。
+- `Get-Pw` 是自訂函式，它讀取指定版本的連線字串，再用正規表示式（比對文字格式的語法）取出密碼。
+- `$OldPw` 和 `$NewPw` 分別是舊、新資料庫的密碼，版本號 `1` 和 `2` 要換成你在 A1 和 A4 查到的數字。
+- `$Old` 和 `$New` 是連線參數：`-h` 是主機、`-p` 是 port、`-U` 是帳號。`host.docker.internal` 是容器用來稱呼「你的電腦」的名稱，因為 proxy 在你的電腦上執行，不在容器裡。
+- `Invoke-Pg` 是自訂函式，它啟動一個 `postgres:18` 容器來執行 PostgreSQL 工具，所以你不必在 Windows 安裝 PostgreSQL。**容器（Container）** 是包含程式和所需環境的獨立執行單位；`--rm` 表示用完就刪除，`-v` 讓容器能讀寫目前的資料夾。
+- 這些變數和函式只存在於目前的 PowerShell 視窗。階段 C 換了視窗時，要重跑這一步。
 
 把附錄 A 存成 `verify.sql`、附錄 B 存成 `preflight.sql`（UTF-8），放在這個目錄。
 
@@ -233,11 +300,27 @@ Invoke-Pg $NewPw psql @New -d kanban_rehearsal -f verify.sql
 - 用 `kanban` 帳號還原，資料表的擁有者才會是 `kanban`。App 用這個帳號在啟動時跑 migration，不是擁有者就不能改 schema。
 - 用 `-t 'public.*'` 而不是 `-n public`：後者會多出 `CREATE SCHEMA public`，還原時失敗。
 
+**指令說明：**
+
+
+- 第 1 行在新執行個體建立練習用的資料庫 `kanban_rehearsal`，正式的 `kanban` 保持空白。
+- 第 2 行用 `pg_dump` 把舊資料庫匯出成 `rehearsal.dump`。`pg_dump` 只讀取資料，不影響線上服務。`-Fc` 是 `pg_restore` 專用的壓縮格式；`--no-owner` 和 `--no-acl` 表示不匯出擁有者和權限設定。
+- 第 3 行用 `pg_restore` 把檔案還原到練習用的資料庫。`--exit-on-error` 表示遇到錯誤就停止；`--single-transaction` 把整個還原包成一個 **transaction（交易）**，也就是全部成功或全部取消，不會留下一半的資料。
+- 第 4、5 行分別在新舊資料庫執行 `verify.sql`，列出每張表的筆數、最大 ID 和雜湊值。**雜湊值（Hash）** 是由內容算出的固定長度指紋，內容不同，指紋就會不同。
+- 這時線上服務仍可寫入。如果匯出之後剛好有人修改看板，兩邊結果會不同；重跑一次即可確認。
+
 **B4. 順便檢查看板資料是否能正規化**（第 7 節會用到），所有數字都應該是 0：
 
 ```powershell
 Invoke-Pg $NewPw psql @New -d kanban_rehearsal -f preflight.sql
 ```
+
+**指令說明：**
+
+
+- `psql` 是 PostgreSQL 的命令列工具，`-f preflight.sql` 表示執行檔案裡的 SQL。
+- `preflight.sql` 只查詢、不修改資料，它找出格式有問題的看板，例如卡片不在任何欄位，或欄位列出不存在的卡片。
+- **正規化（Normalization）** 是把一大包 JSON 拆成多張資料表。有數字不是 0 時，搬遷仍然可以繼續，但要在第 7 節的 migration 之前修正那些看板。
 
 **B5. 刪除預演資料庫**，並記下 B3 花的時間：
 
@@ -245,7 +328,19 @@ Invoke-Pg $NewPw psql @New -d kanban_rehearsal -f preflight.sql
 gcloud sql databases delete kanban_rehearsal --instance=kanban-pg --project=kanban-prod-517109
 ```
 
+**指令說明：**
+
+
+- 這行指令刪除練習用的資料庫，`gcloud` 會要求你輸入 `y` 確認。執行前請看清楚名稱是 `kanban_rehearsal`，不是 `kanban`。
+- B3 花的時間可以用來估計正式切換時需要停寫多久。
+
 ### 階段 C：正式切換（停寫約 10 分鐘）
+
+**階段概述：** 這個階段把正式資料搬到新資料庫，並讓 App 改用新資料庫。
+
+- **要做的事**：你先把舊資料庫設成唯讀（只能查詢，不能寫入），搬移並核對資料，再切換 App 使用的 secret 版本，最後在網站上驗證功能。
+- **完成後的狀態**：App 讀寫 `kanban-pg`。舊資料庫保持唯讀，留著供回滾（退回切換前的狀態）使用。
+- **對使用者的影響**：使用者約有 10 分鐘只能看看板，不能儲存、註冊、以訪客登入或使用 AI 對話。這是四個階段中唯一影響服務的階段，請選在使用人數少的時候執行。
 
 開始前確認沒有正在執行的 CI 部署，切換期間也不要合併 PR。
 
@@ -258,6 +353,13 @@ Invoke-Pg $OldPw psql @Old -d kanban -c "SELECT count(pg_terminate_backend(pid))
 
 這段期間可以看看板，但儲存、註冊、訪客登入和 AI 對話都會失敗。冷啟動也可能失敗，因為 App 啟動時會執行 migration 檢查。
 
+**指令說明：**
+
+
+- 停止寫入是為了讓匯出的資料是最終版本。如果匯出後還有人寫入舊資料庫，那些內容就不會搬到新資料庫。
+- 第 1 行的 `-c` 表示直接執行後面的 SQL。這句 SQL 把 `kanban` 資料庫的新連線預設為唯讀，已經建立的連線不受影響。
+- 第 2 行中斷 App 既有的連線，App 重新連線後就會變成唯讀。`pg_stat_activity` 是 PostgreSQL 記錄目前連線的系統檢視表；`pid <> pg_backend_pid()` 表示不要中斷自己這條連線。
+
 **C2. 搬移並核對。** 兩次 `verify.sql` 的輸出必須完全相同，否則停止並回滾：
 
 ```powershell
@@ -266,6 +368,13 @@ Invoke-Pg $NewPw pg_restore @New -d kanban --no-owner --no-acl --exit-on-error -
 Invoke-Pg $OldPw psql @Old -d kanban -f verify.sql
 Invoke-Pg $NewPw psql @New -d kanban -f verify.sql
 ```
+
+**指令說明：**
+
+
+- 這一步和 B3 的流程相同，差別是這次還原到正式的資料庫 `kanban`，而且資料已經停止變動。
+- 第 1 行匯出舊資料庫，第 2 行還原到新資料庫，第 3、4 行分別核對新舊資料。
+- 請逐行比較兩次 `verify.sql` 的筆數、最大 ID 和雜湊值。任何一項不同都不要繼續，App 這時仍然連著舊資料庫，照第 4 節解除唯讀就能恢復服務。
 
 **C3. 切換。** 把 `variables.tf` 的 `db_conn_version` 預設值改成 `"2"`，plan 只能有 Cloud Run 一項修改：
 
@@ -276,28 +385,60 @@ terraform plan "-out=tf.plan"
 terraform apply tf.plan
 ```
 
+**指令說明：**
+
+
+- `db_conn_version` 改成 `"2"` 之後，Cloud Run 會讀取 A4 建立的新連線字串。
+- 指令和 A3 相同：取得 token、預覽、套用。改變在 `apply` 完成時生效。
+- Cloud Run 會建立新的 **revision（修訂版本）**，也就是服務設定與映像檔的一份快照。新 revision 啟動成功後才會接手流量，這時 App 就改用新資料庫。
+
 **C4. 驗證：**
 
-- [ ] 用既有帳號登入，看到原本的看板。
-- [ ] 移動一張卡片，重新整理後還在。
-- [ ] 訪客登入成功（證明 identity 序列有正確搬移）。
-- [ ] AI 對話成功，剩餘次數有減少。
-- [ ] Cloud Run 日誌沒有資料庫錯誤。
-- [ ] 主控台的 `kanban-pg` 有連線；手動建立一次備份：
+- [X] 用既有帳號登入，看到原本的看板。
+- [X] 移動一張卡片，重新整理後還在。
+- [X] 訪客登入成功（證明 identity 序列有正確搬移）。
+- [X] AI 對話成功，剩餘次數有減少。
+- [X] Cloud Run 日誌沒有資料庫錯誤。
+- [X] 主控台的 `kanban-pg` 有連線；手動建立一次備份：
 
 ```powershell
 gcloud sql backups create --instance=kanban-pg --project=kanban-prod-517109
 ```
 
+**指令說明：**
+
+
+- 前面的檢查清單要在網站上手動操作，它們分別確認登入、寫入、新增資料和 AI 額度都能在新資料庫正常運作。
+- **Identity 序列** 是 PostgreSQL 自動產生遞增 ID 的計數器。計數器沒有正確搬移時，新增資料會因為 ID 重複而失敗；訪客登入會新增使用者，所以能測出這個問題。
+- 最後的指令立刻替新資料庫建立一份備份，不必等到半夜的自動備份。
+
 ### 階段 D：清理（切換後觀察 7 天）
 
+**階段概述：** 這個階段在新資料庫穩定運作 7 天之後，移除舊資料庫的相關設定。
+
+- **要做的事**：你把新帳號納入 Terraform，移除舊資料庫的掛載與程式碼，停用舊的 secret 版本，刪除本機的備份檔，再演練一次備份還原。
+- **完成後的狀態**：Terraform 只管理 `kanban-pg`，試用機放著等到期。
+- **對使用者的影響**：網站照常運作，但移除掛載之後就不能快速回滾，所以觀察期結束前不要開始第 3 項。
+
 1. 把這次的 Terraform 修改 commit。
+   - Commit 把修改記錄到 Git，讓程式碼和線上環境一致。C3 改過的 `db_conn_version` 一定要包含在內，否則之後有人用舊程式碼 `apply`，App 會切回舊資料庫。
 2. `kanban` 帳號納入 Terraform：在 `database.tf` 新增指向 `kanban-pg` 的 `google_sql_user`，沿用 `ignore_changes = [password]`，並用 `import` 區塊匯入 `kanban-prod-517109/kanban-pg/kanban`。
+   - A4 用 `gcloud` 建立帳號，所以 Terraform 還不知道它存在。`import` 讓 Terraform 開始管理已經存在的資源，不會重新建立。
+   - `ignore_changes = [password]` 讓 Terraform 不理會密碼，因此密碼不會寫進 state。**State** 是 Terraform 記錄「自己管理哪些資源」的檔案。
 3. 從 `run.tf` 的 `instances` 拿掉 `main`，apply。
+   - 這個修改移除 Cloud Run 到舊資料庫的 socket。完成之後，只改 `db_conn_version` 就無法回滾，所以要等觀察期結束再做。
 4. 用 `terraform state rm` 移除舊的 `google_sql_database_instance.main`、`google_sql_database.kanban`、`google_sql_user.kanban`，再刪掉對應的程式碼。
+   - `terraform state rm` 只讓 Terraform 忘記這些資源，不會刪除真正的資料庫。
+   - 順序不能顛倒：先刪程式碼的話，Terraform 會認為你想刪除資料庫。
 5. 試用機放著到期，不要升級。它會停止服務，90 天後刪除，期間可以當最後的保險。
+   - 這一步不需要執行指令。升級成付費會開始以試用機的大規格計費。
 6. 停用 secret 的舊版本，刪除本機的 `*.dump`，更新 PLAN.md 4.1 與 5.6。
+   - 停用（disable）讓舊版本無法讀取，但之後可以重新啟用；銷毀（destroy）則無法復原，這裡只需要停用。
+   - `*.dump` 是 B3 和 C2 匯出的檔案，裡面有使用者資料，不應該長期留在電腦上。
 7. 演練一次備份還原（PLAN.md 4.5）。
+   - 還原演練是把備份還原到另一個執行個體，再確認資料正確。沒有實際還原過，就無法確定備份真的能用。演練用的執行個體也會計費，確認後要刪除。
+   - **演練結果（2026-12-27）**：我們把 12 月 26 日的自動備份還原到臨時執行個體 `kanban-drill`，再用附錄 A 的 `verify.sql` 核對。建立執行個體花約 8 分鐘，還原花約 12 分鐘，合計約 21 分鐘。5 張表的筆數都相同；內容只有 2 個欄位不同，原因是備份之後有人切換主題並儲存看板。`kanban-drill` 已經刪除。
+   - 這個時間可以用來估計 **RTO（復原時間目標）**，也就是資料庫損壞後多久要恢復服務。實際復原時，還要加上切換連線字串的時間。
 
 ---
 

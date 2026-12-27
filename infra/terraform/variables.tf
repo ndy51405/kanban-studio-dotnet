@@ -25,3 +25,9 @@ variable "iap_members" {
   type        = list(string)
   default     = []
 }
+
+variable "db_conn_version" {
+  description = "Version of the kanban-db-conn secret the service uses. Changing it switches databases."
+  type        = string
+  default     = "2"
+}

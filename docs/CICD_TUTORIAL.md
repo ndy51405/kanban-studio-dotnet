@@ -1,4 +1,4 @@
-# CI/CD：GitHub Actions → Cloud Run（`CICD.md`）
+# CI/CD：GitHub Actions → Cloud Run（`CICD_TUTORIAL.md`）
 
 Workflow 檔：[.github/workflows/ci-cd.yml](../.github/workflows/ci-cd.yml)
 

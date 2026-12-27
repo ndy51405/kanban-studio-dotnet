@@ -1,10 +1,11 @@
 # Kanban Studio 規劃與進度（`PLAN.md`）
 
-本文件合併了原本的雲端部署計畫（`PLAN_CLOUD.md`）和企業化計畫（`PLAN_ENTERPRISE.md`），並更新到 2026-12-16 的狀態。原始版本可以在 git 歷史中找到。
+本文件合併了原本的雲端部署計畫（`PLAN_CLOUD.md`）和企業化計畫（`PLAN_ENTERPRISE.md`），並更新到 2026-12-27 的狀態。原始版本可以在 git 歷史中找到。
 
 - 實際部署的逐步紀錄：[DEPLOY_GCP_LOG.md](DEPLOY_GCP_LOG.md)
-- CI/CD 設定：[CICD.md](CICD.md)
-- 資料庫搬遷與正規化計畫：[DB_MIGRATION.md](DB_MIGRATION.md)
+- CI/CD 設定：[CICD_TUTORIAL.md](CICD_TUTORIAL.md)
+- IAM 權限教學：[IAM_TUTORIAL.md](IAM_TUTORIAL.md)
+- 資料庫搬遷與正規化計畫：[DB_MIGRATION_PLAN.md](DB_MIGRATION_PLAN.md)
 - 基礎建設（Terraform）：[infra/terraform/README.md](../infra/terraform/README.md)
 
 狀態標示：✅ 完成　🟡 部分完成　❌ 未開始
@@ -16,7 +17,7 @@
 ```mermaid
 flowchart LR
     User["瀏覽器<br/>React SPA"] -->|"HTTPS + JWT"| CR["Cloud Run：kanban-studio<br/>ASP.NET Core 10 API + 前端靜態檔<br/>0～3 個實例"]
-    CR -->|"EF Core（依租戶過濾）<br/>Unix socket"| SQL[("Cloud SQL<br/>PostgreSQL 18")]
+    CR -->|"EF Core（依租戶過濾）<br/>Unix socket"| SQL[("Cloud SQL：kanban-pg<br/>PostgreSQL 18")]
     CR -->|"HTTPS"| Gemini["Gemini API"]
     SM["Secret Manager<br/>DB 連線字串、Gemini 金鑰、<br/>初始密碼、JWT 簽章金鑰"] -.注入環境變數.-> CR
     GH["GitHub Actions"] -->|"Workload Identity Federation<br/>建置、推送、部署"| AR["Artifact Registry"]
@@ -32,7 +33,7 @@ flowchart LR
 | 驗證 | JWT（HS256、8 小時）；密碼 PBKDF2-SHA256；註冊或以訪客進入時自動建立一個租戶 |
 | 多租戶 | token 帶 `tenant_id`，EF Core 全域查詢過濾器依租戶過濾，沒有租戶時查不到任何資料（fail closed） |
 | AI | Gemini（`gemini-3.5-flash-lite`，503 時改用 `gemini-3.8-flash`），結構化 JSON 輸出；每日額度、輸出驗證、可復原上一次 AI 修改 |
-| 部署 | Cloud Run（公開，IAP 可選）、Cloud SQL、Secret Manager、Artifact Registry；Terraform 管理 |
+| 部署 | Cloud Run（公開，IAP 可選）、Cloud SQL `kanban-pg`（Enterprise、`db-f1-micro`、每日備份與 PITR）、Secret Manager、Artifact Registry；Terraform 管理 |
 | CI/CD | GitHub Actions：PR 跑前後端測試與 Docker 建置；合併到 `main` 自動部署 |
 
 ---
@@ -45,12 +46,13 @@ flowchart LR
 | P0 | 密碼與預設帳號 | ✅ | 正式環境不再建立 `user`；已經存在的 `user` 帳號要手動刪除或改密碼 |
 | P0 | CORS、流量限制 | ✅ | — |
 | P0 | 安全標頭、容器以非 root 執行 | ✅ | — |
-| P0 | Cloud SQL 試用到期（約 2027-01-08） | ❌ | **最急**：仍是 Enterprise Plus N-8、備份關閉；另建小規格並搬移資料，見 4.1 |
+| P0 | Cloud SQL 搬離試用機（約 2027-01-08 到期） | 🟡 | 正式環境已在 2026-12-26 切換到 `kanban-pg`；還原演練已通過；剩下合併程式碼，見 4.1 |
+| P0 | 費用控管 | ❌ | 帳單預算警示與 Gemini 用量上限，見 4.1 |
 | P1 | EF Core + PostgreSQL + Migrations | ✅ | — |
 | P1 | 正規化資料表、細粒度 API、樂觀鎖 | ❌ | 輸入驗證已完成；其餘見 4.2 |
 | P2 | AI 治理（function calling、韌性、配額） | 🟡 | 已有每日額度、輸出驗證、復原、對話歷史上限、prompt injection 防護、503 備援；缺 function calling、重試與斷路器、串流、token 用量，見 4.3 |
 | P2 | 多租戶與協作 | 🟡 | 已做租戶隔離（含訪客租戶）；缺成員、RBAC、稽核、即時同步，見 4.4 |
-| P3 | 可觀測性與錯誤處理 | 🟡 | AI 錯誤已不外洩；缺 ProblemDetails、健康檢查、告警，見 4.5 |
+| P3 | 可觀測性與錯誤處理 | 🟡 | AI 錯誤已不外洩；資料庫已有自動備份；缺 ProblemDetails、健康檢查、告警，見 4.5 |
 | P3 | 前端品質 | ❌ | 多語系已在 4.8 完成；其餘見 4.6 |
 | P3 | CI/CD 與多環境 | 🟡 | 已自動部署；缺 E2E、安全掃描、staging、canary，見 4.7 |
 | P3 | 基礎建設即程式碼 | ✅ | 單一環境；CI 尚未跑 `terraform plan` |
@@ -110,6 +112,17 @@ flowchart LR
 - 中／英型別字典、置頂導覽列、偏好設定存在伺服器（`PUT /api/me/preferences`）。
 - 訪客登入、儲存為正式帳號、訪客登出前確認（ADR 0005）。
 - 另外修正：卡片拖不進空欄位的問題（拖放目標改由指標位置決定，見 `frontend/src/lib/collision.ts`）。
+- 介面名稱後來有調整：導覽列品牌改成「Andy's Side Project」，看板大標題改成「AI-Powered Kanban」。
+- 使用者清空欄位名稱時，前端會顯示錯誤並還原成上次儲存的名稱，不會把不合格的看板送到後端。
+
+### 3.8 資料庫搬離試用機（2026-12-26 切換）
+
+- Terraform 建立了新的執行個體 `kanban-pg`：Enterprise、`db-f1-micro`、PostgreSQL 18、10 GB SSD。執行個體（instance）是一台資料庫伺服器。
+- `kanban-pg` 每天自動備份並開啟 PITR，自動備份已經成功執行過。PITR（Point-in-Time Recovery）是把資料庫還原到過去某個時間點的功能。
+- 資料用 `pg_dump` / `pg_restore` 從試用機 `kanban-db` 搬到 `kanban-pg`，切換後的登入、寫入、訪客登入與 AI 對話都已驗證。
+- Terraform 的變數 `db_conn_version` 固定 Cloud Run 使用的連線字串版本，目前是 `2`。連線字串（connection string）是 App 連線資料庫所需的主機、帳號與密碼。
+- Cloud Run 已經移除試用機的掛載，連線字串的版本 `1` 已經停用，Terraform 也不再管理試用機。因此只改 `db_conn_version` 已經無法退回試用機。
+- 完整步驟見 [DB_MIGRATION_PLAN.md](DB_MIGRATION_PLAN.md) 第 1～4 節。
 
 ---
 
@@ -117,7 +130,12 @@ flowchart LR
 
 ### 4.1 P0：上線前與費用（最優先）
 
-- [ ] **Cloud SQL 試用約 2027-01-08 到期**：試用機的設定不能修改，所以另建 `ENTERPRISE` + `db-f1-micro`（開啟自動備份與 PITR），再把資料搬過去。步驟見 [DB_MIGRATION.md](DB_MIGRATION.md) 第 1～4 節。
+- [x] Cloud SQL 搬離試用機：正式環境已經改用 `kanban-pg`（見 3.8）。
+- [ ] 搬遷的收尾：
+  - [ ] 把 `feat/db-migration-a2` 分支合併到 `main`，包含尚未 commit 的 Terraform 修改。這些修改已經套用到線上，合併前不要用 `main` 的舊程式碼執行 `terraform apply`。
+  - [x] 完成還原演練：我們在 2026-12-27 把自動備份還原到演練用的執行個體 `kanban-drill`，資料核對正確，全程約 21 分鐘，`kanban-drill` 已經刪除。紀錄見 [DB_MIGRATION_PLAN.md](DB_MIGRATION_PLAN.md) 階段 D 第 7 項。
+  - [ ] 清空資源回收筒裡的 `kanban.dump` 和 `rehearsal.dump`。這些檔案是資料庫的匯出檔，含有使用者資料，已經從本機 `kanban-migration` 資料夾移到資源回收筒。
+  - [ ] 試用機 `kanban-db` 放著到期（約 2027-01-08），不要升級成付費。
 - [ ] 設定帳單預算警示（例如每月 US$30，50%／90%／100% 通知）與 Gemini 金鑰的用量上限。
 - [x] Gemini API 金鑰從網址參數 `?key=` 改成 `x-goog-api-key` 標頭，避免出現在日誌中。
 - [x] 安全標頭：`Strict-Transport-Security`、`Content-Security-Policy`、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`。另外加了 `Referrer-Policy`；HSTS 只在非開發環境的 HTTPS 請求送出（`Security/SecurityHeaders.cs`）。
@@ -129,7 +147,7 @@ flowchart LR
 
 目前每次拖曳或編輯都用 `PUT /api/kanban` 覆寫整份看板 JSON，同時操作時後寫的會蓋掉先寫的（lost update）。
 
-- [ ] 把 `board_json` 拆成正規化的資料表：`Boards`（每個租戶可以有多張）、`Columns`（`Position`、`WipLimit`）、`Cards`（`Position`、`Priority`、`AssigneeId`、`DueDate`）、`ChatSessions` / `ChatMessages`。用 expand／contract 的方式分四次發版，ER model 與 SQL 見 [DB_MIGRATION.md](DB_MIGRATION.md) 第 5～7 節。
+- [ ] 把 `board_json` 拆成正規化的資料表：`Boards`（每個租戶可以有多張）、`Columns`（`Position`、`WipLimit`）、`Cards`（`Position`、`Priority`、`AssigneeId`、`DueDate`）、`ChatSessions` / `ChatMessages`。用 expand／contract 的方式分四次發版，ER model 與 SQL 見 [DB_MIGRATION_PLAN.md](DB_MIGRATION_PLAN.md) 第 5～7 節。搬遷已經切換完成，合併收尾後就可以開始第一次發版（R1）。
 - [ ] 細粒度 API：`POST /api/boards/{boardId}/cards`、`PATCH .../cards/{cardId}`、`POST .../cards/{cardId}/move`（fractional index 排序）、`DELETE .../cards/{cardId}`、欄位的新增與修改。
 - [ ] 樂觀鎖：用 PostgreSQL 的 `xmin` 當 row version，搭配 `ETag` / `If-Match`，過期的更新回 `409 Conflict`。
 - [x] 輸入驗證：標題與內容長度上限、欄位 ID 正確、請求大小上限。沒有用 FluentValidation，而是自己寫的 `BoardValidator`（見 3.3）。
@@ -159,7 +177,7 @@ flowchart LR
 - [ ] 健康檢查：`/health/live`（行程存活）與 `/health/ready`（資料庫連線與 migration 狀態）；Cloud Run startup probe 改用 HTTP。目前只有 `GET /api/health`，startup probe 仍是 TCP。
 - [ ] 結構化日誌與 OpenTelemetry（請求延遲、錯誤率、AI token 用量、資料庫查詢時間）。
 - [ ] Cloud Monitoring 告警：Cloud Run 5xx 比率、Cloud SQL CPU、連線數與儲存空間。
-- [ ] 演練一次 Cloud SQL 備份還原。
+- [x] 演練一次 Cloud SQL 備份還原：2026-12-27 已完成，見 4.1。
 
 ### 4.6 P3：前端品質
 
@@ -310,9 +328,9 @@ flowchart LR
 
 每次註冊建立一個新租戶，租戶裡目前只有一位使用者和一張看板。使用者名稱全域唯一，登入時先找到使用者，再從使用者得到租戶。資料表已經以租戶為單位，之後加入成員邀請、多張看板、RBAC 時不必再搬資料。
 
-### 5.6 Cloud SQL 用了 30 天試用
+### 5.6 Cloud SQL 先用 30 天試用，再搬到小規格
 
-原計畫是 `db-f1-micro`、PostgreSQL 17、開備份。實際部署時用了 Enterprise Plus 的 30 天免費試用（N-8、PostgreSQL 18、沒開備份），到期前必須降規格（見 4.1）。
+原計畫是 `db-f1-micro`、PostgreSQL 17、開備份。實際部署時用了 Enterprise Plus 的 30 天免費試用（N-8、PostgreSQL 18、沒開備份），並在 2026-12-26 搬到 `kanban-pg`（`db-f1-micro`、PostgreSQL 18、開備份）。採用搬移而不是直接降規格，是因為試用機的設定不能修改，硬碟也不能縮小。
 
 ### 5.7 部署方式
 
@@ -336,8 +354,8 @@ flowchart LR
 
 | 項目 | 估算 |
 | :--- | :--- |
-| Cloud SQL 試用執行個體（Enterprise Plus N-8） | 試用期內免費；**到期後費用很高，必須降規格** |
-| Cloud SQL `db-f1-micro` + 10 GB SSD + 備份 | 約 US$10～15，主要的固定成本 |
+| Cloud SQL `kanban-pg`（`db-f1-micro` + 10 GB SSD + 備份） | 約 US$10～15，主要的固定成本 |
+| Cloud SQL 試用機 `kanban-db`（已不使用） | 試用期內免費；**不要升級成付費，否則會以大規格計費** |
 | Cloud Run（`min-instances=0`，低流量） | 免費額度內通常接近 0 |
 | Cloud Run（`min-instances=1`，避免冷啟動） | 每月約多 US$10～40 |
 | Artifact Registry / Secret Manager | 通常不到 US$1 |
@@ -348,7 +366,7 @@ flowchart LR
 
 ## 8. 建議執行順序
 
-1. **費用與上線前（4.1）**：Cloud SQL 降規格與備份、預算警示、Gemini 上限。
+1. **搬遷收尾與費用（4.1）**：合併 Terraform 修改、預算警示、Gemini 上限。
 2. **可觀測性（4.5）**：ProblemDetails、健康檢查、告警。工作量小，效益高。
 3. **AI 改用 function calling（4.3）**：消除 AI 覆寫整份看板造成資料遺失的風險。
 4. **資料正規化與細粒度 API（4.2）**：同時解決並行覆寫問題，也是 function calling 和協作功能的基礎。

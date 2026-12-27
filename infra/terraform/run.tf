@@ -29,7 +29,9 @@ resource "google_cloud_run_v2_service" "app" {
     volumes {
       name = "cloudsql"
       cloud_sql_instance {
-        instances = [google_sql_database_instance.main.connection_name]
+        instances = [
+          google_sql_database_instance.pg.connection_name,
+        ]
       }
     }
 
@@ -66,8 +68,9 @@ resource "google_cloud_run_v2_service" "app" {
           name = env.key
           value_source {
             secret_key_ref {
-              secret  = google_secret_manager_secret.app[env.value].secret_id
-              version = "latest"
+              secret = google_secret_manager_secret.app[env.value].secret_id
+              # Pinned so that adding a kanban-db-conn version does not switch databases on the next cold start.
+              version = env.key == "ConnectionStrings__Default" ? var.db_conn_version : "latest"
             }
           }
         }
