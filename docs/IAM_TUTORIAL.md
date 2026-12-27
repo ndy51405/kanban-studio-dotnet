@@ -308,7 +308,7 @@ gcloud iam workload-identity-pools providers describe github-repo --workload-ide
 
 | 優先順序 | 現況 | 建議 | 修改前要注意 |
 | :--- | :--- | :--- | :--- |
-| 1 | `main` 的規則集沒有要求 CI 通過 | 依 [CICD.md](CICD.md) 在規則集加入必要的 status check | 只改文件的 PR 不會觸發 CI，會因此卡住，需要先調整 workflow |
+| 1 | `main` 的規則集沒有要求 CI 通過 | 依 [CICD_TUTORIAL.md](CICD_TUTORIAL.md) 在規則集加入必要的 status check | 只改文件的 PR 不會觸發 CI，會因此卡住，需要先調整 workflow |
 | 2 | WIF 用 repo **名稱**判斷來源 | 改用 `repository_id`（GitHub 給 repo 的固定數字編號，不會被重複使用）。Google 官方也建議這樣做，因為 repo 或帳號被刪除後，別人可能註冊同樣的名稱 | 屬性對應、條件和 `principalSet` 要一起改，否則部署會失敗 |
 | 3 | `github-deployer` 的 `run.developer` 涵蓋整個專案 | 改成只授權 `kanban-studio` 這個服務 | 目前專案只定義了一個服務，實際差異不大；修改後要跑一次部署確認 |
 | 4 | `kanban-run` 仍可讀 `kanban-initial-password` | 移除這條讀取權限 | 直接從 `secrets.tf` 的清單刪掉名稱，會連機密一起刪除。回滾到仍引用這個機密的舊 revision 也會無法啟動 |
@@ -327,7 +327,7 @@ IAM 修改後不會立刻生效。Google 官方說明通常需要約 2 分鐘，
 
 ## 延伸閱讀
 
-- 本專案：[DEPLOY_GCP_LOG.md](DEPLOY_GCP_LOG.md)（部署過程）、[CICD.md](CICD.md)（自動部署）、[Terraform README](../infra/terraform/README.md)
+- 本專案：[DEPLOY_GCP_LOG.md](DEPLOY_GCP_LOG.md)（部署過程）、[CICD_TUTORIAL.md](CICD_TUTORIAL.md)（自動部署）、[Terraform README](../infra/terraform/README.md)
 - Google 官方文件：
   - [IAM 總覽](https://docs.cloud.google.com/iam/docs/overview)、[權限生效時間](https://docs.cloud.google.com/iam/docs/access-change-propagation)、[服務帳號類型](https://docs.cloud.google.com/iam/docs/service-account-types)
   - [Cloud Run 角色](https://docs.cloud.google.com/run/docs/reference/iam/roles)、[部署 Cloud Run 所需的角色](https://docs.cloud.google.com/run/docs/deploying)、[Cloud Run 使用機密](https://docs.cloud.google.com/run/docs/configuring/services/secrets)

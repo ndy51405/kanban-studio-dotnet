@@ -30,7 +30,6 @@ resource "google_cloud_run_v2_service" "app" {
       name = "cloudsql"
       cloud_sql_instance {
         instances = [
-          google_sql_database_instance.main.connection_name,
           google_sql_database_instance.pg.connection_name,
         ]
       }
