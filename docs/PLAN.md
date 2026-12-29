@@ -29,7 +29,7 @@ flowchart LR
 | :--- | :--- |
 | 前端 | React 19 + Vite + TypeScript + Tailwind CSS 4，`@dnd-kit` 拖放，Vitest 測試；四個主題（語意 token）與中／英介面 |
 | 後端 | ASP.NET Core 10 Web API（Controllers），EF Core 10 + Npgsql，xUnit + Testcontainers 測試 |
-| 資料 | PostgreSQL；`tenants`、`users`、`boards`、`ai_usage` 四張表，看板內容存成一份 `jsonb`；EF Core Migrations 在啟動時套用 |
+| 資料 | PostgreSQL；`tenants`、`users`、`boards`、`board_columns`、`cards`、`ai_usage`，以及還沒有使用的 `chat_sessions`、`chat_messages`；欄位與卡片各存成一列；EF Core Migrations 在啟動時套用 |
 | 驗證 | JWT（HS256、8 小時）；密碼 PBKDF2-SHA256；註冊或以訪客進入時自動建立一個租戶 |
 | 多租戶 | token 帶 `tenant_id`，EF Core 全域查詢過濾器依租戶過濾，沒有租戶時查不到任何資料（fail closed） |
 | AI | Gemini（`gemini-3.5-flash-lite`，忙碌時先重試再改用 `gemini-3.8-flash`），結構化 JSON 輸出；每日額度、輸出驗證、可復原上一次 AI 修改 |
@@ -46,10 +46,10 @@ flowchart LR
 | P0 | 密碼與預設帳號 | ✅ | 正式環境不再建立 `user`；已經存在的 `user` 帳號要手動刪除或改密碼 |
 | P0 | CORS、流量限制 | ✅ | — |
 | P0 | 安全標頭、容器以非 root 執行 | ✅ | — |
-| P0 | Cloud SQL 搬離試用機（約 2027-01-08 到期） | 🟡 | 正式環境已在 2026-12-26 切換到 `kanban-pg`；還原演練已通過；剩下合併程式碼，見 4.1 |
+| P0 | Cloud SQL 搬離試用機（約 2027-01-08 到期） | 🟡 | 正式環境已在 2026-12-26 切換到 `kanban-pg`；還原演練已通過；程式碼已合併；剩下清除匯出檔、等試用機到期，見 4.1 |
 | P0 | 費用控管 | ❌ | 帳單預算警示與 Gemini 用量上限，見 4.1 |
 | P1 | EF Core + PostgreSQL + Migrations | ✅ | — |
-| P1 | 正規化資料表、細粒度 API、樂觀鎖 | ❌ | 輸入驗證已完成；其餘見 4.2 |
+| P1 | 正規化資料表、細粒度 API、樂觀鎖 | ✅ | 四次發版（R1～R4）已在 2026-12-29 全部上線，見 3.9；保存對話見 4.3，多張看板見 4.4 |
 | P2 | AI 治理（function calling、韌性、配額） | 🟡 | 已有每日額度、輸出驗證、復原、對話歷史上限、prompt injection 防護、重試與備援模型；缺 function calling、斷路器、串流、token 用量，見 4.3 |
 | P2 | 多租戶與協作 | 🟡 | 已做租戶隔離（含訪客租戶）；缺成員、RBAC、稽核、即時同步，見 4.4 |
 | P3 | 可觀測性與錯誤處理 | 🟡 | AI 錯誤已不外洩；資料庫已有自動備份；缺 ProblemDetails、健康檢查、告警，見 4.5 |
@@ -81,8 +81,8 @@ flowchart LR
 ### 3.3 資料層（原 PLAN_ENTERPRISE P1 第 4 項的前半）
 
 - EF Core + Npgsql，Repository 模式。
-- EF Core Migrations：`InitialCreate`、`AddTenants`、`AddAiUsageAndUndo`、`AddUserPreferences`、`AddGuestUsers`，啟動時自動套用；`AddTenants` 會替既有使用者回填租戶。
-- 看板輸入驗證（`BoardValidator`、`BoardLimits`）：欄位最多 10 個、卡片最多 200 張，ID、欄位名稱、卡片標題與內容都有長度上限，欄位與卡片的對應必須正確；單一卡片或欄位的請求上限 64 KB。（整張看板的 `PUT /api/kanban` 在 R4 移除。）
+- EF Core Migrations：`InitialCreate`、`AddTenants`、`AddAiUsageAndUndo`、`AddUserPreferences`、`AddGuestUsers`、`AddBoardTables`、`BackfillBoardTables`、`MakeBoardJsonNullable`、`DropBoardJson`，啟動時自動套用；`AddTenants` 會替既有使用者回填租戶。
+- 看板輸入驗證（`BoardValidator`、`BoardLimits`）：欄位最多 10 個、卡片最多 200 張，ID、欄位名稱、卡片標題與內容都有長度上限，欄位與卡片的對應必須正確；單一卡片或欄位的請求上限 64 KB。
 
 ### 3.4 多租戶（原 PLAN_ENTERPRISE P2 第 8 項的最小版本）
 
@@ -124,6 +124,14 @@ flowchart LR
 - Cloud Run 已經移除試用機的掛載，連線字串的版本 `1` 已經停用，Terraform 也不再管理試用機。因此只改 `db_conn_version` 已經無法退回試用機。
 - 完整步驟見 [DB_MIGRATION_PLAN.md](DB_MIGRATION_PLAN.md) 第 1～4 節。
 
+### 3.9 看板正規化、細粒度 API 與樂觀鎖（2026-12-29 上線）
+
+- 看板內容從 `boards.board_json` 移到 `board_columns` 和 `cards` 兩張表。我們分四次發版（R1～R4）完成，R4 已經刪除 `board_json`。
+- 前端每次只修改一張卡片或一個欄位（`/api/boards/{boardId}/...`），不再覆寫整張看板。`PUT /api/kanban` 已經移除。
+- 後端用樂觀鎖防止互相覆寫：修改根據的版本過期時，後端回 `409 Conflict` 並附上最新內容。樂觀鎖（optimistic locking）是儲存時才檢查資料有沒有被別人改過的做法。
+- API 已經支援優先度、負責人、到期日、WIP 上限和新增欄位，但畫面還沒有這些功能。
+- 正式環境只能回滾到 R3。完整紀錄見 [DB_MIGRATION_PLAN.md](DB_MIGRATION_PLAN.md) 第 5～8 節。
+
 ---
 
 ## 4. 待辦事項
@@ -132,7 +140,7 @@ flowchart LR
 
 - [x] Cloud SQL 搬離試用機：正式環境已經改用 `kanban-pg`（見 3.8）。
 - [ ] 搬遷的收尾：
-  - [ ] 把 `feat/db-migration-a2` 分支合併到 `main`，包含尚未 commit 的 Terraform 修改。這些修改已經套用到線上，合併前不要用 `main` 的舊程式碼執行 `terraform apply`。
+  - [x] 把 `feat/db-migration-a2` 分支合併到 `main`，包含 Terraform 修改（2026-12-27，[PR 18](https://github.com/ndy51405/kanban-studio-dotnet/pull/18)）。
   - [x] 完成還原演練：我們在 2026-12-27 把自動備份還原到演練用的執行個體 `kanban-drill`，資料核對正確，全程約 21 分鐘，`kanban-drill` 已經刪除。紀錄見 [DB_MIGRATION_PLAN.md](DB_MIGRATION_PLAN.md) 階段 D 第 7 項。
   - [ ] 清空資源回收筒裡的 `kanban.dump` 和 `rehearsal.dump`。這些檔案是資料庫的匯出檔，含有使用者資料，已經從本機 `kanban-migration` 資料夾移到資源回收筒。
   - [ ] 試用機 `kanban-db` 放著到期（約 2027-01-08），不要升級成付費。
@@ -145,9 +153,9 @@ flowchart LR
 
 ### 4.2 P1：資料模型、API 與並行
 
-正式環境目前每次拖曳或編輯都用 `PUT /api/kanban` 覆寫整份看板 JSON，同時操作時後寫的會蓋掉先寫的（lost update）。下面的細粒度 API 與樂觀鎖已經在本機完成，會隨第三次發版（R3）上線；移除 `PUT /api/kanban` 和 `board_json` 的第四次發版（R4）也已經在本機完成，必須等 R3 穩定之後才能部署。
+這一節的工作已經在 2026-12-29 全部上線，成果見 3.9。使用者同時操作時，後寫的不會再蓋掉先寫的（lost update）。AI 修改看板是例外，它仍然覆寫整張看板，見 4.3。
 
-- [ ] 把 `board_json` 拆成正規化的資料表：`Boards`（每個租戶可以有多張）、`Columns`（`Position`、`WipLimit`）、`Cards`（`Position`、`Priority`、`AssigneeId`、`DueDate`）、`ChatSessions` / `ChatMessages`。用 expand／contract 的方式分四次發版，ER model 與 SQL 見 [DB_MIGRATION_PLAN.md](DB_MIGRATION_PLAN.md) 第 5～7 節。搬遷已經切換完成，合併收尾後就可以開始第一次發版（R1）。
+- [x] 把 `board_json` 拆成正規化的資料表：`Boards`（資料庫允許每個租戶有多張，App 仍只支援一張）、`Columns`（`Position`、`WipLimit`）、`Cards`（`Position`、`Priority`、`AssigneeId`、`DueDate`）、`ChatSessions` / `ChatMessages`。用 expand／contract 的方式分四次發版，ER model 與 SQL 見 [DB_MIGRATION_PLAN.md](DB_MIGRATION_PLAN.md) 第 5～7 節。`ChatSessions` / `ChatMessages` 只建立了資料表，保存對話的功能見 4.3。
 - [x] 細粒度 API：`POST /api/boards/{boardId}/cards`、`PATCH .../cards/{cardId}`、`POST .../cards/{cardId}/move`（fractional index 排序）、`DELETE .../cards/{cardId}`、欄位的新增與修改。
 - [x] 樂觀鎖：用 PostgreSQL 的 `xmin` 當 row version，搭配 `ETag` / `If-Match`，過期的更新回 `409 Conflict`。
 - [x] 輸入驗證：標題與內容長度上限、欄位 ID 正確、請求大小上限。沒有用 FluentValidation，而是自己寫的 `BoardValidator`（見 3.3）。
@@ -370,9 +378,8 @@ flowchart LR
 
 ## 8. 建議執行順序
 
-1. **搬遷收尾與費用（4.1）**：合併 Terraform 修改、預算警示、Gemini 上限。
+1. **搬遷收尾與費用（4.1）**：清除匯出檔、預算警示、Gemini 上限。
 2. **可觀測性（4.5）**：ProblemDetails、健康檢查、告警。工作量小，效益高。
-3. **AI 改用 function calling（4.3）**：消除 AI 覆寫整份看板造成資料遺失的風險。
-4. **資料正規化與細粒度 API（4.2）**：同時解決並行覆寫問題，也是 function calling 和協作功能的基礎。
-5. **協作（4.4）**：成員、RBAC、稽核、即時同步。
-6. **多環境與發布流程（4.7）**：staging、人工核准、canary、migration Job、E2E 與安全掃描。
+3. **AI 改用 function calling（4.3）**：消除 AI 覆寫整份看板造成資料遺失的風險。資料正規化與細粒度 API（4.2）已經完成，function calling 可以直接使用。
+4. **協作（4.4）**：成員、RBAC、稽核、即時同步。
+5. **多環境與發布流程（4.7）**：staging、人工核准、canary、migration Job、E2E 與安全掃描。
