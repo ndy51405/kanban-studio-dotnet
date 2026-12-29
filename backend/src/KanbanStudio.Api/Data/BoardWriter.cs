@@ -6,8 +6,8 @@ using CardRow = KanbanStudio.Api.Data.Entities.Card;
 namespace KanbanStudio.Api.Data;
 
 /// <summary>
-/// Writes a board to both places it is stored: <c>board_json</c>, which is still what the app reads, and the
-/// <c>board_columns</c> and <c>cards</c> tables that will replace it (docs/DB_MIGRATION_PLAN.md, section 6).
+/// Writes a board to both places it is stored: the <c>board_columns</c> and <c>cards</c> tables, which the app reads,
+/// and <c>board_json</c>, which keeps going back to release R1 possible (docs/DB_MIGRATION_PLAN.md, section 6).
 /// Every change to a board's content must go through here.
 /// </summary>
 public static class BoardWriter

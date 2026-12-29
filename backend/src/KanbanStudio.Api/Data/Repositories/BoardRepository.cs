@@ -16,11 +16,28 @@ public class BoardRepository : IBoardRepository
 
     public async Task<BoardData?> GetAsync(CancellationToken ct = default)
     {
-        var json = await _db.Boards.AsNoTracking()
-            .Select(b => b.BoardJson)
+        // One SQL statement, not a split query: the columns and cards must come from the same moment, or a write in
+        // between could leave a card missing or in two columns.
+        var columns = await _db.Boards.AsNoTracking()
+            .Select(b => b.Columns.OrderBy(c => c.Position).Select(c => new
+            {
+                c.PublicId,
+                c.Title,
+                Cards = b.Cards.Where(card => card.ColumnId == c.Id).OrderBy(card => card.Position)
+                    .Select(card => new Models.Card { Id = card.PublicId, Title = card.Title, Details = card.Details })
+                    .ToList(),
+            }).ToList())
+            .AsSingleQuery()
             .SingleOrDefaultAsync(ct);
+        if (columns == null) return null;
 
-        return string.IsNullOrEmpty(json) ? null : JsonSerializer.Deserialize<BoardData>(json);
+        return new BoardData
+        {
+            Columns = columns
+                .Select(c => new Column { Id = c.PublicId, Title = c.Title, CardIds = c.Cards.Select(card => card.Id).ToList() })
+                .ToList(),
+            Cards = columns.SelectMany(c => c.Cards).ToDictionary(card => card.Id),
+        };
     }
 
     public async Task<bool> UpdateAsync(BoardData boardData, CancellationToken ct = default) =>

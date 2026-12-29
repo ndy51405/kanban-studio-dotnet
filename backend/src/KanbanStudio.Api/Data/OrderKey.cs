@@ -10,8 +10,8 @@ public static class OrderKey
     private const int Base = 62;
 
     /// <summary>
-    /// The key of the item at <paramref name="index"/> (from 0): a0…az, then b00…bzz. The R2 backfill migration has
-    /// the same function in SQL (docs/DB_MIGRATION_PLAN.md, section 7).
+    /// The key of the item at <paramref name="index"/> (from 0): a0…az, then b00…bzz. The
+    /// BackfillBoardTables migration has the same function in SQL.
     /// </summary>
     public static string At(int index)
     {
