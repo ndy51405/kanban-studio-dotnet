@@ -67,6 +67,14 @@ namespace KanbanStudio.Api.Data.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("board_json");
 
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasDefaultValue("Kanban Studio")
+                        .HasColumnName("name");
+
                     b.Property<string>("PreviousBoardJson")
                         .HasColumnType("jsonb")
                         .HasColumnName("previous_board_json");
@@ -81,10 +89,256 @@ namespace KanbanStudio.Api.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasAlternateKey("Id", "TenantId")
+                        .HasName("AK_boards_id_tenant_id");
+
                     b.HasIndex("TenantId")
                         .IsUnique();
 
                     b.ToTable("boards", (string)null);
+                });
+
+            modelBuilder.Entity("KanbanStudio.Api.Data.Entities.BoardColumn", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BoardId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("board_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Position")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("position")
+                        .UseCollation("C");
+
+                    b.Property<string>("PublicId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("public_id");
+
+                    b.Property<long>("TenantId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int?>("WipLimit")
+                        .HasColumnType("integer")
+                        .HasColumnName("wip_limit");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("Id", "BoardId")
+                        .HasName("AK_board_columns_id_board_id");
+
+                    b.HasIndex("BoardId", "PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_board_columns_board_id_public_id");
+
+                    b.ToTable("board_columns", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_board_columns_wip_limit", "wip_limit > 0");
+                        });
+                });
+
+            modelBuilder.Entity("KanbanStudio.Api.Data.Entities.Card", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("AssigneeId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("assignee_id");
+
+                    b.Property<long>("BoardId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("board_id");
+
+                    b.Property<long>("ColumnId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("column_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Details")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasDefaultValue("")
+                        .HasColumnName("details");
+
+                    b.Property<DateOnly?>("DueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("due_date");
+
+                    b.Property<string>("Position")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("position")
+                        .UseCollation("C");
+
+                    b.Property<short?>("Priority")
+                        .HasColumnType("smallint")
+                        .HasColumnName("priority");
+
+                    b.Property<string>("PublicId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("public_id");
+
+                    b.Property<long>("TenantId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssigneeId")
+                        .HasFilter("assignee_id IS NOT NULL");
+
+                    b.HasIndex("BoardId", "PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_cards_board_id_public_id");
+
+                    b.ToTable("cards", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_cards_priority", "priority BETWEEN 1 AND 4");
+                        });
+                });
+
+            modelBuilder.Entity("KanbanStudio.Api.Data.Entities.ChatMessage", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int?>("CandidatesTokens")
+                        .HasColumnType("integer")
+                        .HasColumnName("candidates_tokens");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("content");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("PromptTokens")
+                        .HasColumnType("integer")
+                        .HasColumnName("prompt_tokens");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("role");
+
+                    b.Property<long>("SessionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("session_id");
+
+                    b.Property<long>("TenantId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SessionId", "Id");
+
+                    b.ToTable("chat_messages", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_chat_messages_role", "role IN ('user', 'assistant')");
+                        });
+                });
+
+            modelBuilder.Entity("KanbanStudio.Api.Data.Entities.ChatSession", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BoardId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("board_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long>("TenantId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("Id", "TenantId")
+                        .HasName("AK_chat_sessions_id_tenant_id");
+
+                    b.HasIndex("BoardId");
+
+                    b.HasIndex("UserId", "UpdatedAt")
+                        .IsDescending(false, true);
+
+                    b.ToTable("chat_sessions", (string)null);
                 });
 
             modelBuilder.Entity("KanbanStudio.Api.Data.Entities.Tenant", b =>
@@ -155,6 +409,9 @@ namespace KanbanStudio.Api.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasAlternateKey("Id", "TenantId")
+                        .HasName("AK_users_id_tenant_id");
+
                     b.HasIndex("TenantId");
 
                     b.HasIndex("Username")
@@ -185,6 +442,87 @@ namespace KanbanStudio.Api.Data.Migrations
                     b.Navigation("Tenant");
                 });
 
+            modelBuilder.Entity("KanbanStudio.Api.Data.Entities.BoardColumn", b =>
+                {
+                    b.HasOne("KanbanStudio.Api.Data.Entities.Board", "Board")
+                        .WithMany("Columns")
+                        .HasForeignKey("BoardId", "TenantId")
+                        .HasPrincipalKey("Id", "TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_board_columns_boards");
+
+                    b.Navigation("Board");
+                });
+
+            modelBuilder.Entity("KanbanStudio.Api.Data.Entities.Card", b =>
+                {
+                    b.HasOne("KanbanStudio.Api.Data.Entities.User", "Assignee")
+                        .WithMany()
+                        .HasForeignKey("AssigneeId", "TenantId")
+                        .HasPrincipalKey("Id", "TenantId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_cards_users_assignee");
+
+                    b.HasOne("KanbanStudio.Api.Data.Entities.Board", "Board")
+                        .WithMany("Cards")
+                        .HasForeignKey("BoardId", "TenantId")
+                        .HasPrincipalKey("Id", "TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_cards_boards");
+
+                    b.HasOne("KanbanStudio.Api.Data.Entities.BoardColumn", "Column")
+                        .WithMany()
+                        .HasForeignKey("ColumnId", "BoardId")
+                        .HasPrincipalKey("Id", "BoardId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_cards_board_columns");
+
+                    b.Navigation("Assignee");
+
+                    b.Navigation("Board");
+
+                    b.Navigation("Column");
+                });
+
+            modelBuilder.Entity("KanbanStudio.Api.Data.Entities.ChatMessage", b =>
+                {
+                    b.HasOne("KanbanStudio.Api.Data.Entities.ChatSession", "Session")
+                        .WithMany("Messages")
+                        .HasForeignKey("SessionId", "TenantId")
+                        .HasPrincipalKey("Id", "TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_chat_messages_chat_sessions");
+
+                    b.Navigation("Session");
+                });
+
+            modelBuilder.Entity("KanbanStudio.Api.Data.Entities.ChatSession", b =>
+                {
+                    b.HasOne("KanbanStudio.Api.Data.Entities.Board", "Board")
+                        .WithMany()
+                        .HasForeignKey("BoardId", "TenantId")
+                        .HasPrincipalKey("Id", "TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_chat_sessions_boards");
+
+                    b.HasOne("KanbanStudio.Api.Data.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId", "TenantId")
+                        .HasPrincipalKey("Id", "TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_chat_sessions_users");
+
+                    b.Navigation("Board");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("KanbanStudio.Api.Data.Entities.User", b =>
                 {
                     b.HasOne("KanbanStudio.Api.Data.Entities.Tenant", "Tenant")
@@ -194,6 +532,18 @@ namespace KanbanStudio.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("KanbanStudio.Api.Data.Entities.Board", b =>
+                {
+                    b.Navigation("Cards");
+
+                    b.Navigation("Columns");
+                });
+
+            modelBuilder.Entity("KanbanStudio.Api.Data.Entities.ChatSession", b =>
+                {
+                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("KanbanStudio.Api.Data.Entities.Tenant", b =>

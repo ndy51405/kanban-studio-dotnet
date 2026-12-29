@@ -19,6 +19,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         e.Property(u => u.Theme).HasColumnName("theme").HasMaxLength(32);
         e.Property(u => u.Locale).HasColumnName("locale").HasMaxLength(8);
 
+        // Lets rows that point to a user prove that they belong to the same tenant.
+        e.HasAlternateKey(u => new { u.Id, u.TenantId }).HasName("AK_users_id_tenant_id");
+
         // Usernames are global: sign-in has no tenant yet and finds the tenant through the user.
         e.HasIndex(u => u.Username).IsUnique();
         e.HasIndex(u => u.TenantId);

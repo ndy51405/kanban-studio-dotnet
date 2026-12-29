@@ -595,12 +595,22 @@ gcloud sql backups create --instance=kanban-pg --project=kanban-prod-517109
 
 ### R1：Expand
 
-- [ ] M1 建表，SQL 見第 7 節。
-- [ ] 新增 `BoardColumn`、`Card`、`ChatSession`、`ChatMessage` 實體，都實作 `ITenantOwned` 並加上全域查詢過濾器。`Models/KanbanModels.cs` 已有同名的 `Card` DTO，實體放在 `Data/Entities`，用命名空間區分。
-- [ ] `BoardRepository` 新增同步方法，用 `public_id` 比對後 upsert，**不要全刪重建**，否則 R3 開始使用的 `priority` 等欄位會被清掉。順序是：更新 `boards` → upsert 欄位 → upsert 卡片 → 刪除多餘卡片 → 刪除多餘欄位，全部在同一個交易。
-- [ ] 所有寫入路徑都要同步：`UpdateAsync`、`UpdateFromAiAsync`、`UndoAiChangeAsync`、`ResetAsync`，以及 `TenantProvisioning.AddTenantWithOwner`。
-- [ ] 測試：每條寫入路徑之後，從新表組回的看板都等於 `board_json`；租戶隔離涵蓋四張新表。
+R1 的程式碼已經在本機完成並通過測試，還沒有部署到正式環境。
+
+- [x] M1 建表，SQL 見第 7 節。
+- [x] 新增 `BoardColumn`、`Card`、`ChatSession`、`ChatMessage` 實體，都實作 `ITenantOwned` 並加上全域查詢過濾器。`Models/KanbanModels.cs` 已有同名的 `Card` DTO，實體放在 `Data/Entities`，用命名空間區分。
+- [x] `BoardRepository` 新增同步方法，用 `public_id` 比對後 upsert，**不要全刪重建**，否則 R3 開始使用的 `priority` 等欄位會被清掉。順序是：更新 `boards` → upsert 欄位 → upsert 卡片 → 刪除多餘卡片 → 刪除多餘欄位，全部在同一個交易。
+- [x] 所有寫入路徑都要同步：`UpdateAsync`、`UpdateFromAiAsync`、`UndoAiChangeAsync`、`ResetAsync`，以及 `TenantProvisioning.AddTenantWithOwner`。
+- [x] 測試：每條寫入路徑之後，從新表組回的看板都等於 `board_json`；租戶隔離涵蓋四張新表。
 - [x] 測試用的映像檔從 `postgres:17-alpine` 改成 `18`，和正式環境一致。
+
+實作時補充的決定：
+
+- **`BoardWriter` 是唯一的看板寫入入口。** 它同時寫入 `board_json` 和新表，所以新的寫入路徑也必須呼叫它。
+- **`BoardWriter` 會補上缺漏的值。** 驗證器允許 AI 回傳的 `details` 或 `cardIds` 是 `null`，但新表不接受。`BoardWriter` 先把它們改成空字串和空陣列，再寫入兩邊，R2 的比對才會相等。
+- **每次同步都依照順序重新產生排序鍵**（`OrderKey`，規則和 M2 的 `order_key` 相同）。順序沒有改變的卡片不會更新；「拖曳只更新一列」要等 R3 的移動 API。
+- **`KanbanDbContext` 改用「`tenant_id` 還是暫時值」判斷新租戶的資料。** 暫時值（temporary value）是 EF Core 在資料庫產生 ID 之前使用的代號。原本的判斷只看直接連到 `Tenant` 的實體，會把已登入者註冊新帳號時建立的卡片，誤蓋成目前登入者的租戶。
+- **EF Core 產生 M1，只有兩個部分手寫 SQL**：`DEFERRABLE` 唯一條件，以及 `ON DELETE SET NULL (assignee_id)`。`public_id` 的唯一條件因此是唯一索引（unique index），不是第 7 節寫的唯一約束（unique constraint），兩者的限制效果相同。
 
 ### R2：Backfill 並改讀新表
 
