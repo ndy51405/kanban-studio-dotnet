@@ -1,13 +1,9 @@
 namespace KanbanStudio.Api.Data.Entities;
 
 /// <summary>
-/// A tenant's kanban board (one board per tenant). Every change to its content first updates this row, which locks it,
-/// so writes to one board run one after the other.
+/// A tenant's kanban board. The table allows several per tenant, but the app still makes and expects exactly one.
+/// Every change to its content first updates this row, which locks it, so writes to one board run one after the other.
 /// </summary>
-/// <remarks>
-/// The table still has <c>board_json</c>, which release R2 reads and writes. Nothing here uses it any more
-/// (docs/DB_MIGRATION_PLAN.md, section 6).
-/// </remarks>
 public class Board : ITenantOwned
 {
     public long Id { get; set; }

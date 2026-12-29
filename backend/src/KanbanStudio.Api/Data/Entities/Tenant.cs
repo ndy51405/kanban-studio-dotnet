@@ -8,5 +8,5 @@ public class Tenant
     public DateTimeOffset CreatedAt { get; set; }
 
     public List<User> Users { get; set; } = [];
-    public Board? Board { get; set; }
+    public List<Board> Boards { get; set; } = [];
 }

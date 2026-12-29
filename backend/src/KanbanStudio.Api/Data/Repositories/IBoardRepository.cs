@@ -7,9 +7,6 @@ public interface IBoardRepository
 {
     Task<BoardData?> GetAsync(CancellationToken ct = default);
 
-    /// <summary>Replaces the board. Returns false if the tenant has no board.</summary>
-    Task<bool> UpdateAsync(BoardData boardData, CancellationToken ct = default);
-
     /// <summary>
     /// Replaces the board with an AI-made one and keeps the current board so <see cref="UndoAiChangeAsync"/> can
     /// bring it back. Returns false if the tenant has no board.

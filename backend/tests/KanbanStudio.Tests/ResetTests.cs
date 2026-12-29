@@ -8,12 +8,12 @@ namespace KanbanStudio.Tests;
 
 public class ResetTests
 {
-    private static async Task EmptyBoardAsync(HttpClient client)
+    private static async Task EmptyBoardAsync(CustomWebApplicationFactory factory, HttpClient client)
     {
         var board = await client.GetFromJsonAsync<BoardData>("/api/kanban");
         board!.Cards.Clear();
         board.Columns.ForEach(c => c.CardIds.Clear());
-        (await client.PutAsJsonAsync("/api/kanban", board)).EnsureSuccessStatusCode();
+        await factory.ReplaceBoardAsync(client, board);
     }
 
     [Fact]
@@ -21,7 +21,7 @@ public class ResetTests
     {
         using var factory = new CustomWebApplicationFactory();
         var client = await factory.CreateAuthenticatedClientAsync();
-        await EmptyBoardAsync(client);
+        await EmptyBoardAsync(factory, client);
 
         var response = await client.PostAsync("/api/kanban/reset", null);
 
@@ -45,7 +45,7 @@ public class ResetTests
             await db.SaveChangesAsync();
         }
         var aliceClient = await factory.CreateClientForAsync("alice", "alice-password");
-        await EmptyBoardAsync(aliceClient);
+        await EmptyBoardAsync(factory, aliceClient);
 
         (await userClient.PostAsync("/api/kanban/reset", null)).EnsureSuccessStatusCode();
 

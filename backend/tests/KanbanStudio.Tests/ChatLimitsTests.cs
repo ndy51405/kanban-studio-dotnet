@@ -7,7 +7,7 @@ using KanbanStudio.Api.Services;
 
 namespace KanbanStudio.Tests;
 
-/// <summary>Request limits on /api/chat and /api/kanban, AI board validation, and undoing an AI change.</summary>
+/// <summary>Request limits on /api/chat, AI board validation, and undoing an AI change.</summary>
 public class ChatLimitsTests
 {
     private class FakeChatService : IAIChatService
@@ -182,26 +182,5 @@ public class ChatLimitsTests
 
         var undo = await client.PostAsync("/api/kanban/undo-ai", null);
         Assert.Equal(HttpStatusCode.NotFound, undo.StatusCode);
-    }
-
-    [Fact]
-    public async Task PutBoard_OverLimitsOrInconsistent_Returns422()
-    {
-        using var factory = new CustomWebApplicationFactory();
-        var client = await factory.CreateAuthenticatedClientAsync();
-        var board = await client.GetFromJsonAsync<BoardData>("/api/kanban");
-
-        board!.Cards["card-1"].Details = new string('x', 2001);
-        var tooLong = await client.PutAsJsonAsync("/api/kanban", board);
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, tooLong.StatusCode);
-        Assert.Contains("details", await DetailOf(tooLong));
-
-        board.Cards["card-1"].Details = "ok";
-        board.Columns[0].CardIds.Add("card-ghost");
-        var dangling = await client.PutAsJsonAsync("/api/kanban", board);
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, dangling.StatusCode);
-
-        var saved = await client.GetFromJsonAsync<BoardData>("/api/kanban");
-        Assert.NotEqual("ok", saved!.Cards["card-1"].Details);
     }
 }

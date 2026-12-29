@@ -5,7 +5,7 @@
 1. **搬遷（第 1～4 節）**：另建 Cloud SQL Enterprise `db-f1-micro`，把資料從試用執行個體 `kanban-db` 搬過去。**要在 2027-01-08 之前完成**，建議最晚 1 月 3 日切換。
 2. **正規化（第 5～8 節）**：[PLAN.md](PLAN.md) 4.2 P1 的 schema migration，把 `board_json` 拆成資料表，分四次發版。沒有期限，等新資料庫穩定並有備份之後再開始。
 
-> 狀態：搬遷（第 1～4 節）已完成。網站在 2026-12-26 切換到 `kanban-pg`；階段 D 在 2026-12-27 執行，沒有等滿 7 天觀察期。正規化（第 5～8 節）尚未開始。
+> 狀態：搬遷（第 1～4 節）已完成。網站在 2026-12-26 切換到 `kanban-pg`；階段 D 在 2026-12-27 執行，沒有等滿 7 天觀察期。正規化（第 5～8 節）的 R1 和 R2 已經部署；R3 和 R4 的程式碼已經在本機完成，還沒有部署。
 >
 > 試用到期日來自 [DEPLOY_GCP_LOG.md](DEPLOY_GCP_LOG.md) 的紀錄，動手前請先在主控台確認實際日期。
 
@@ -689,10 +689,23 @@ R3 的程式碼已經在本機完成並通過測試，還沒有部署到正式�
 
 ### R4：Contract
 
+R4 的程式碼已經在本機完成並通過測試，還沒有部署到正式環境。
+
+**R4 不能和 R3 一起部署。** M4 會刪除 `board_json`，而 R2 還需要這個欄位。如果正式環境從 R2 直接升級到 R4，仍在服務的 R2 會在 M4 執行後出錯，而且無法回滾到 R2。維護者必須先單獨合併並部署 R3，等 R3 穩定之後才合併 R4。
+
 - [ ] 確認 R3 已穩定，手動備份。
-- [ ] M4 刪除 `board_json`，並把 `boards.tenant_id` 的唯一索引改成一般索引。
-- [ ] 移除 `PUT /api/kanban`。
+- [x] M4 刪除 `board_json`，並把 `boards.tenant_id` 的唯一索引改成一般索引。
+- [x] 移除 `PUT /api/kanban`。
 - [ ] 「一個租戶多張看板」要等 R4 **完全上線後的下一版**才開放建立，因為 R3 仍假設只有一張（`SingleOrDefaultAsync`）。同時更新 [GLOSSARY.md](../GLOSSARY.md) 對 Tenant 與 Board 的定義。
+
+實作時補充的決定：
+
+- **M4 的 `DROP COLUMN` 是手寫的 SQL。** EF Core 的模型從 R3 起就沒有 `board_json`，所以 EF Core 只會產生索引的變更。
+- **M4 的 `Down` 會把 `board_json` 加回來，但只填入預設值（一張空看板）。** `Down` 是還原 migration 時執行的步驟。舊的 JSON 內容無法還原；看板的實際內容在 `board_columns` 和 `cards`，不受影響。
+- **舊分頁呼叫 `PUT /api/kanban` 會收到 `404`。** 使用者必須重新整理，舊分頁才能再儲存修改。R3 的前端不使用這個 API。
+- **`GET /api/kanban`、`reset` 和 `undo-ai` 保留。** 前端仍然使用 `reset` 和 `undo-ai`；`GET` 只讀取看板，不會覆寫別人的修改。
+- **App 仍然假設一個租戶只有一張看板。** M4 只移除資料庫的限制，R4 沒有提供建立第二張看板的方法。
+- **測試改用 `ReplaceBoardAsync` 準備看板資料。** `ReplaceBoardAsync` 是測試專用的方法，它直接呼叫 AI 修改看板時使用的 `UpdateFromAiAsync`，取代原本的 `PUT`。
 
 ---
 

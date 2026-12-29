@@ -82,7 +82,7 @@ flowchart LR
 
 - EF Core + Npgsql，Repository 模式。
 - EF Core Migrations：`InitialCreate`、`AddTenants`、`AddAiUsageAndUndo`、`AddUserPreferences`、`AddGuestUsers`，啟動時自動套用；`AddTenants` 會替既有使用者回填租戶。
-- 看板輸入驗證（`BoardValidator`、`BoardLimits`）：欄位最多 10 個、卡片最多 200 張，ID、欄位名稱、卡片標題與內容都有長度上限，欄位與卡片的對應必須正確；`PUT /api/kanban` 請求上限 2 MB。
+- 看板輸入驗證（`BoardValidator`、`BoardLimits`）：欄位最多 10 個、卡片最多 200 張，ID、欄位名稱、卡片標題與內容都有長度上限，欄位與卡片的對應必須正確；單一卡片或欄位的請求上限 64 KB。（整張看板的 `PUT /api/kanban` 在 R4 移除。）
 
 ### 3.4 多租戶（原 PLAN_ENTERPRISE P2 第 8 項的最小版本）
 
@@ -145,7 +145,7 @@ flowchart LR
 
 ### 4.2 P1：資料模型、API 與並行
 
-正式環境目前每次拖曳或編輯都用 `PUT /api/kanban` 覆寫整份看板 JSON，同時操作時後寫的會蓋掉先寫的（lost update）。下面的細粒度 API 與樂觀鎖已經在本機完成，會隨第三次發版（R3）上線。
+正式環境目前每次拖曳或編輯都用 `PUT /api/kanban` 覆寫整份看板 JSON，同時操作時後寫的會蓋掉先寫的（lost update）。下面的細粒度 API 與樂觀鎖已經在本機完成，會隨第三次發版（R3）上線；移除 `PUT /api/kanban` 和 `board_json` 的第四次發版（R4）也已經在本機完成，必須等 R3 穩定之後才能部署。
 
 - [ ] 把 `board_json` 拆成正規化的資料表：`Boards`（每個租戶可以有多張）、`Columns`（`Position`、`WipLimit`）、`Cards`（`Position`、`Priority`、`AssigneeId`、`DueDate`）、`ChatSessions` / `ChatMessages`。用 expand／contract 的方式分四次發版，ER model 與 SQL 見 [DB_MIGRATION_PLAN.md](DB_MIGRATION_PLAN.md) 第 5～7 節。搬遷已經切換完成，合併收尾後就可以開始第一次發版（R1）。
 - [x] 細粒度 API：`POST /api/boards/{boardId}/cards`、`PATCH .../cards/{cardId}`、`POST .../cards/{cardId}/move`（fractional index 排序）、`DELETE .../cards/{cardId}`、欄位的新增與修改。

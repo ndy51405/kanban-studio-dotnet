@@ -5,8 +5,8 @@ using CardRow = KanbanStudio.Api.Data.Entities.Card;
 namespace KanbanStudio.Api.Data;
 
 /// <summary>
-/// Replaces a whole board at once: for new tenants, AI changes, undo, reset and PUT /api/kanban. Changes to one card or
-/// column go through <see cref="BoardEditor"/>.
+/// Replaces a whole board at once: for new tenants, AI changes, undo and reset. Changes to one card or column
+/// go through <see cref="BoardEditor"/>.
 /// </summary>
 public static class BoardWriter
 {

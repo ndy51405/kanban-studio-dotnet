@@ -4,8 +4,8 @@ using KanbanStudio.Api.Models;
 namespace KanbanStudio.Api.Services;
 
 /// <summary>
-/// Checks that a board is consistent and within <see cref="BoardLimitsOptions"/> before it is saved, whether it
-/// comes from PUT /api/kanban or from the AI. BoardEditor uses the single checks for one card or column.
+/// Checks that a board made by the AI is consistent and within <see cref="BoardLimitsOptions"/> before it is saved.
+/// BoardEditor uses the single checks for one card or column.
 /// </summary>
 public static class BoardValidator
 {
