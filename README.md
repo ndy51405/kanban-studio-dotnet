@@ -65,7 +65,7 @@ sequenceDiagram
 - **結構化輸出**：呼叫 Gemini 時指定 `responseMimeType: application/json` 和 `responseSchema`，模型必須回傳 `{ reply, board }`。純聊天或詢問時 `board` 為 `null`，看板不會被改動；要修改時回傳完整的新看板。後端不需要解析自由文字。
 - **情境感知**：每次請求都附上目前的看板 JSON 和對話歷史，AI 知道有哪些欄位、卡片和 ID，能正確處理「把剛剛那張卡移到 Done」這類指令。
 - **穩定輸出**：系統指令規定保留未變動的卡片與 ID、新卡片 ID 的格式、刪除與移動的規則；`temperature` 設為 0.2，降低隨機性。
-- **模型備援**：預設使用 `gemini-3.5-flash-lite`；遇到 503（模型忙碌）自動改用 `gemini-3.8-flash` 重試。模型可以用 `GEMINI_MODEL` 環境變數切換。
+- **模型備援**：預設使用 `gemini-3.5-flash-lite`；後端遇到 429、5xx（模型忙碌或暫時故障）會先短暫重試，仍失敗就改用 `gemini-3.8-flash`，整個請求最多 45 秒。兩個模型都忙碌時，前端會顯示「AI 忙碌中，請稍後再試」。模型可以用 `GEMINI_MODEL` 環境變數切換。
 
 ### 安全與成本控管
 

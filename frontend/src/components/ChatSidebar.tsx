@@ -154,7 +154,11 @@ export const ChatSidebar = ({
       if (err instanceof ChatError && err.usage) {
         setUsage(err.usage);
       }
-      setError(err instanceof Error ? err.message : t("chat.sendFailed"));
+      if (err instanceof ChatError && err.status === 503) {
+        setError(t("chat.busy"));
+      } else {
+        setError(err instanceof Error ? err.message : t("chat.sendFailed"));
+      }
     } finally {
       setIsSending(false);
     }

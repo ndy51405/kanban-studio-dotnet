@@ -127,6 +127,7 @@ export const en = {
   "chat.undoLabel": "Undo AI board change",
   "chat.thinking": "Thinking...",
   "chat.sendFailed": "Failed to contact AI",
+  "chat.busy": "The AI is busy right now. Please try again shortly.",
   "chat.undoFailed": "Failed to undo the AI change",
   "chat.quotaUsed": "You have used all {limit} AI requests for today. The limit resets at {time}.",
   "chat.inputLabel": "Message to AI",

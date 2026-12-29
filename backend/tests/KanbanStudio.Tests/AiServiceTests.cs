@@ -13,6 +13,7 @@ using Xunit;
 
 namespace KanbanStudio.Tests;
 
+[Collection(GeminiEnvironment.Collection)]
 public class AiServiceTests
 {
     private class MockHttpMessageHandler : HttpMessageHandler
@@ -42,7 +43,7 @@ public class AiServiceTests
         Options.Create(new AiLimitsOptions { MaxOutputTokens = maxOutputTokens });
 
     private static GeminiChatService CreateService(HttpClient httpClient, IConfiguration config, int maxOutputTokens = 8192) =>
-        new(httpClient, config, Limits(maxOutputTokens), NullLogger<GeminiChatService>.Instance);
+        new(httpClient, config, Limits(maxOutputTokens), TimeProvider.System, NullLogger<GeminiChatService>.Instance);
 
     private static string GeminiResponse(object replyPayload) => JsonSerializer.Serialize(new
     {

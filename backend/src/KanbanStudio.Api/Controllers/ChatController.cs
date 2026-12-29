@@ -92,6 +92,15 @@ public class ChatController : ControllerBase
             response.Usage = quota.Usage;
             return Ok(response);
         }
+        catch (AiBusyException ex)
+        {
+            // A distinct status, so the chat can say "busy, try again shortly" in the user's language.
+            _logger.LogWarning(ex, "AI chat request failed because the AI is busy");
+            // Not the user's fault, so it does not use up their quota, even if they have just closed the page.
+            var usage = await _usage.RefundAsync(quota, CancellationToken.None);
+            return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                new { detail = "The AI assistant is busy right now. Please try again shortly.", usage });
+        }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // Details (upstream status, response bodies) go to the log, not to the client.

@@ -4,6 +4,8 @@ import { vi } from "vitest";
 import { ChatSidebar } from "@/components/ChatSidebar";
 import type { ChatUsage } from "@/lib/api";
 import { initialData, type BoardData } from "@/lib/kanban";
+import { PreferencesProvider } from "@/preferences/PreferencesProvider";
+import { PREFERENCES_STORAGE_KEY } from "@/preferences/preferences";
 
 const RESETS_AT = "2099-01-02T00:00:00Z";
 
@@ -71,6 +73,7 @@ const renamedBoard = (title: string): BoardData => ({
 
 describe("ChatSidebar", () => {
   beforeEach(() => {
+    window.localStorage.clear();
     vi.restoreAllMocks();
   });
 
@@ -150,6 +153,26 @@ describe("ChatSidebar", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/Board updated/i)).toBeInTheDocument();
     expect(handleBoardUpdate).toHaveBeenCalledWith(updatedBoard);
+  });
+
+  it.each([
+    ["en", "The AI is busy right now. Please try again shortly."],
+    ["zh-TW", "AI 目前忙碌中，請稍後再試。"],
+  ])("shows a localized message when the AI is busy (%s)", async (locale, expected) => {
+    window.localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify({ locale }));
+    mockApi({
+      chat: [{ ok: false, status: 503, body: { detail: "Server detail", usage: makeUsage() } }],
+    });
+    render(
+      <PreferencesProvider>
+        <ChatSidebar isOpen={true} onClose={vi.fn()} onBoardUpdate={vi.fn()} />
+      </PreferencesProvider>
+    );
+
+    await userEvent.type(screen.getByRole("textbox"), "Hello{Enter}");
+
+    expect(await screen.findByText(expected)).toBeInTheDocument();
+    expect(screen.queryByText("Server detail")).not.toBeInTheDocument();
   });
 
   it("displays error message when AI request fails", async () => {

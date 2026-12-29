@@ -77,6 +77,21 @@ public class AiUsageService : IAiUsageService
             : new AiQuotaResult(true, Usage(counts[0], today));
     }
 
+    public async Task<ChatUsage> RefundAsync(AiQuotaResult consumed, CancellationToken ct = default)
+    {
+        var tenantId = _db.CurrentTenantId
+            ?? throw new InvalidOperationException("AI usage can only be refunded for a signed-in tenant.");
+        // The day may have changed while Gemini was being called.
+        var usageDate = DateOnly.FromDateTime(consumed.Usage.ResetsAt.UtcDateTime).AddDays(-1);
+
+        await _db.Database.ExecuteSqlAsync($"""
+            UPDATE ai_usage SET count = count - 1
+            WHERE tenant_id = {tenantId} AND usage_date = {usageDate} AND count > 0
+            """, ct);
+
+        return await GetUsageAsync(ct);
+    }
+
     private async Task<AiQuotaResult> RejectAsync(DateOnly today, string detail, CancellationToken ct) =>
         new(false, Usage(await UsedTodayAsync(today, ct), today), detail);
 

@@ -125,6 +125,7 @@ export const zhTW: Messages = {
   "chat.undoLabel": "復原 AI 對看板的變更",
   "chat.thinking": "思考中…",
   "chat.sendFailed": "無法連線到 AI",
+  "chat.busy": "AI 目前忙碌中，請稍後再試。",
   "chat.undoFailed": "無法復原 AI 的變更",
   "chat.quotaUsed": "今天的 {limit} 次 AI 請求已經用完，{time} 會重置。",
   "chat.inputLabel": "給 AI 的訊息",
