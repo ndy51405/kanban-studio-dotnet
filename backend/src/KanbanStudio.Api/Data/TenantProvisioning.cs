@@ -1,4 +1,3 @@
-using System.Text.Json;
 using KanbanStudio.Api.Data.Entities;
 
 namespace KanbanStudio.Api.Data;
@@ -17,12 +16,8 @@ public static class TenantProvisioning
         {
             Name = $"{username}'s workspace",
             CreatedAt = now,
-            Board = new Board
-            {
-                BoardJson = JsonSerializer.Serialize(BoardSeed.Create(locale)),
-                UpdatedAt = now,
-            },
         };
+        var board = new Board { Tenant = tenant };
         var user = new User
         {
             Username = username,
@@ -34,6 +29,8 @@ public static class TenantProvisioning
 
         db.Tenants.Add(tenant);
         db.Users.Add(user);
+        db.Boards.Add(board);
+        BoardWriter.Write(db, board, BoardSeed.Create(locale), now);
         return user;
     }
 }
