@@ -13,9 +13,16 @@ public interface IAiUsageService
 
     /// <summary>
     /// Uses one request of today's quota if the tenant and the site both have some left. A request counts as soon
-    /// as it is allowed, before Gemini is called, so failed requests cannot be used to get around the limit.
+    /// as it is allowed, before Gemini is called, so failed requests cannot be used to get around the limit; only
+    /// <see cref="RefundAsync"/> gives one back.
     /// </summary>
     Task<AiQuotaResult> TryConsumeAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Gives back the request that <paramref name="consumed"/> used, on the day it was counted, for when the AI was
+    /// too busy to answer. Returns the tenant's usage today.
+    /// </summary>
+    Task<ChatUsage> RefundAsync(AiQuotaResult consumed, CancellationToken ct = default);
 }
 
 /// <param name="Allowed">Whether the request may go ahead.</param>

@@ -22,6 +22,18 @@ public class AiQuotaTests
         }
     }
 
+    /// <summary>Fails every request with the given error, after running <paramref name="onCall"/>.</summary>
+    private sealed class FailingChatService(Exception error, Action? onCall = null) : IAIChatService
+    {
+        public Task<AIChatResponse> ChatAsync(string message, List<ChatMessage> history, BoardData currentBoard, string locale, CancellationToken cancellationToken = default)
+        {
+            onCall?.Invoke();
+            throw error;
+        }
+    }
+
+    private static readonly AiBusyException Busy = new("busy", new HttpRequestException("503"));
+
     private sealed class SettableTimeProvider(DateTimeOffset now) : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = now;
@@ -155,6 +167,52 @@ public class AiQuotaTests
         Assert.Equal(0, (await client.GetFromJsonAsync<ChatUsage>("/api/chat/usage"))!.UsedToday);
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/chat", Hello)).StatusCode);
         Assert.Equal(1, ai.Calls);
+    }
+
+    [Fact]
+    public async Task BusyAi_DoesNotUseQuota()
+    {
+        using var factory = new CustomWebApplicationFactory { AiDailyPerTenant = 1, MockChatService = new FailingChatService(Busy) };
+        var client = await factory.CreateAuthenticatedClientAsync();
+
+        // With a limit of 1, the second request is only let through because the first was given back.
+        for (var i = 0; i < 2; i++)
+        {
+            var response = await client.PostAsJsonAsync("/api/chat", Hello);
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+            var usage = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("usage");
+            Assert.Equal(0, usage.GetProperty("usedToday").GetInt32());
+            Assert.Equal(1, usage.GetProperty("remainingToday").GetInt32());
+        }
+    }
+
+    [Fact]
+    public async Task OtherAiFailures_StillUseQuota()
+    {
+        using var factory = new CustomWebApplicationFactory { MockChatService = new FailingChatService(new InvalidOperationException("bad reply")) };
+        var client = await factory.CreateAuthenticatedClientAsync();
+
+        var response = await client.PostAsJsonAsync("/api/chat", Hello);
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.Equal(1, (await client.GetFromJsonAsync<ChatUsage>("/api/chat/usage"))!.UsedToday);
+    }
+
+    [Fact]
+    public async Task Refund_GoesToTheDayTheRequestWasCounted()
+    {
+        var beforeMidnight = new DateTimeOffset(2026, 3, 10, 23, 59, 50, TimeSpan.Zero);
+        var clock = new SettableTimeProvider(beforeMidnight);
+        var ai = new FailingChatService(Busy, onCall: () => clock.Now = beforeMidnight.AddSeconds(30));
+        using var factory = new ClockFactory(clock) { MockChatService = ai };
+        var client = await factory.CreateAuthenticatedClientAsync();
+
+        var response = await client.PostAsJsonAsync("/api/chat", Hello);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Equal(0, (await client.GetFromJsonAsync<ChatUsage>("/api/chat/usage"))!.UsedToday);
+        clock.Now = beforeMidnight;
+        Assert.Equal(0, (await client.GetFromJsonAsync<ChatUsage>("/api/chat/usage"))!.UsedToday);
     }
 
     [Fact]
