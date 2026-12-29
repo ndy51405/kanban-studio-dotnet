@@ -2,6 +2,7 @@ import { vi } from "vitest";
 import {
   ApiError,
   ChatError,
+  ConflictError,
   fetchChatUsage,
   fetchKanbanBoard,
   loadSession,
@@ -10,7 +11,7 @@ import {
   sendChatMessage,
   undoAiBoardChange,
   UNAUTHORIZED_EVENT,
-  updateKanbanBoard,
+  updateCard,
   type ChatUsage,
 } from "./api";
 import { initialData } from "./kanban";
@@ -61,55 +62,42 @@ describe("api client", () => {
     });
   });
 
-  describe("fetchKanbanBoard", () => {
-    it("fetches board data successfully", async () => {
-      vi.spyOn(global, "fetch").mockResolvedValueOnce({
-        ok: true,
-        json: async () => initialData,
-      } as Response);
+  describe("boards", () => {
+    const respond = (status: number, body?: unknown) =>
+      ({ ok: status < 400, status, json: async () => body }) as Response;
 
-      const data = await fetchKanbanBoard();
-      expect(data).toEqual(initialData);
-      expect(global.fetch).toHaveBeenCalledWith("/api/kanban", expect.anything());
+    it("finds the tenant's board and loads it", async () => {
+      vi.spyOn(global, "fetch")
+        .mockResolvedValueOnce(respond(200, [{ id: 7, name: "Kanban Studio" }]))
+        .mockResolvedValueOnce(respond(200, { ...initialData, id: 7 }));
+
+      expect(await fetchKanbanBoard()).toEqual({ ...initialData, id: 7 });
+      expect(vi.mocked(global.fetch).mock.calls.map(([url]) => url)).toEqual(["/api/boards", "/api/boards/7"]);
     });
 
     it("throws error when fetching fails", async () => {
-      vi.spyOn(global, "fetch").mockResolvedValueOnce({
-        ok: false,
-        json: async () => ({ detail: "Database error" }),
-      } as Response);
-
+      vi.spyOn(global, "fetch").mockResolvedValueOnce(respond(500, { detail: "Database error" }));
       await expect(fetchKanbanBoard()).rejects.toThrow("Database error");
     });
-  });
 
-  describe("updateKanbanBoard", () => {
-    it("persists board data successfully via PUT", async () => {
-      vi.spyOn(global, "fetch").mockResolvedValueOnce({
-        ok: true,
-        json: async () => initialData,
-      } as Response);
+    it("sends the version in If-Match", async () => {
+      vi.spyOn(global, "fetch").mockResolvedValueOnce(respond(200, { id: "card-1", version: 6 }));
 
-      const data = await updateKanbanBoard(initialData);
-      expect(data).toEqual(initialData);
-      expect(global.fetch).toHaveBeenCalledWith(
-        "/api/kanban",
-        expect.objectContaining({
-          method: "PUT",
-          body: JSON.stringify(initialData),
-        })
-      );
+      expect(await updateCard(7, "card-1", { title: "New" }, 5)).toEqual({ id: "card-1", version: 6 });
+
+      const [url, init] = vi.mocked(global.fetch).mock.calls[0];
+      expect([url, init?.method, init?.body]).toEqual(["/api/boards/7/cards/card-1", "PATCH", '{"title":"New"}']);
+      expect(new Headers(init?.headers).get("If-Match")).toBe('"5"');
     });
 
-    it("throws error when update fails", async () => {
-      vi.spyOn(global, "fetch").mockResolvedValueOnce({
-        ok: false,
-        json: async () => ({ detail: "Validation failed" }),
-      } as Response);
+    it("turns a 409 into a ConflictError with the current card", async () => {
+      const current = { id: "card-1", title: "Theirs", details: "", version: 6 };
+      vi.spyOn(global, "fetch").mockResolvedValueOnce(respond(409, { detail: "Changed", current }));
 
-      await expect(updateKanbanBoard(initialData)).rejects.toThrow(
-        "Validation failed"
-      );
+      const error = await updateCard(7, "card-1", { title: "Mine" }, 5).catch((err) => err);
+
+      expect(error).toBeInstanceOf(ConflictError);
+      expect(error.current).toEqual(current);
     });
   });
 
@@ -247,7 +235,7 @@ describe("authenticated requests", () => {
       json: async () => initialData,
     } as Response);
 
-    await fetchKanbanBoard();
+    await fetchKanbanBoard(7);
 
     const init = vi.mocked(global.fetch).mock.calls[0][1];
     expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer abc");

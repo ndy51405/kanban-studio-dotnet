@@ -614,10 +614,10 @@ R1 已經在 2026-12-29 部署到正式環境。
 
 ### R2：Backfill 並改讀新表
 
-R2 的程式碼已經在本機完成並通過測試，還沒有部署到正式環境。
+R2 已經在 2026-12-29 部署到正式環境。M2 回填成功，新版 revision（Cloud Run 的一個部署版本）的日誌沒有錯誤。
 
 - [x] 合併前先用附錄 B 檢查正式資料，全部為 0 才繼續。維護者在 2026-12-29 以唯讀連線檢查 `kanban-pg`，6 張看板的各項問題筆數都是 0。
-- [ ] 合併前先手動備份一次，指令見本節開頭。
+- [ ] 合併前先手動備份一次，指令見本節開頭。維護者合併 R2 之前沒有做這一步；當時最近的備份是 2026-12-29 02:00（台灣時間）的自動備份。M2 沒有修改 `board_json`，所以不需要補救。
 - [x] M2 回填，SQL 見第 7 節。它會從新表組回 JSON 逐一比對，不相等就中止。Migration 會回滾，新 revision 啟動失敗，流量留在 R1。
 - [x] `GetAsync` 改讀新表；`GET /api/kanban` 的 JSON 格式不變，前端不必修改。
 - [x] 繼續寫 `board_json`，保留回滾到 R1 的能力。
@@ -653,8 +653,11 @@ R1 的測試 `BoardFromBeforeTheTables_IsFilledInByItsNextWrite` 已經移除。
 
 ### R3：細粒度 API 與樂觀鎖
 
+R3 的程式碼已經在本機完成並通過測試，還沒有部署到正式環境。R3 必須等 R2 在正式環境穩定之後才能合併。
+
 | 方法與路徑 | 用途 | `If-Match` |
 | :--- | :--- | :--- |
+| `GET /api/boards` | 列出租戶的看板 ID 和名稱，前端用它找到 `boardId` | — |
 | `GET /api/boards/{boardId}` | 整張看板，每個欄位與卡片都帶 `version` | — |
 | `POST /api/boards/{boardId}/cards` | 新增卡片 | — |
 | `PATCH .../cards/{cardId}` | 修改標題、內容、優先度、負責人、到期日 | 卡片 |
@@ -662,13 +665,27 @@ R1 的測試 `BoardFromBeforeTheTables_IsFilledInByItsNextWrite` 已經移除。
 | `DELETE .../cards/{cardId}` | 刪除卡片 | 卡片 |
 | `POST .../columns`、`PATCH .../columns/{columnId}` | 新增、修改欄位 | 修改時：欄位 |
 
-- [ ] 樂觀鎖：實體加上 `[Timestamp] public uint Version { get; set; }`，[Npgsql 會對應到 `xmin`](https://www.npgsql.org/efcore/modeling/concurrency.html)。`DbUpdateConcurrencyException` 轉成 `409`，並附上最新內容。缺少 `If-Match` 回 `428`。
-- [ ] PLAN.md 指定過期時回 `409`。HTTP 標準對 `If-Match` 不符的回應是 `412`；這裡沿用 PLAN，因為前端只需要處理一種衝突。
-- [ ] 前端改用細粒度 API。收到 `409` 時重新載入那張卡片，並保留使用者正在輸入的內容。
-- [ ] `PUT /api/kanban` 保留到 R4，讓還沒重新整理的分頁可以繼續用。
-- [ ] M3 把 `board_json` 改成可為空，並從 EF 模型移除這個屬性。EF 會自動產生 `DropColumn`，**要手動改成 `AlterColumn`**；R2 還在讀寫這個欄位，現在刪掉會讓它出錯。
-- [ ] AI 對話、復原與重置繼續走 R1 的同步方法。Function calling（PLAN.md 4.3）之後直接使用這組服務。
-- [ ] 保存對話到 `chat_sessions`、`chat_messages` 可以獨立進行。現在的對話只存在瀏覽器，沒有資料要回填。上線前先決定保留多久。
+- [x] 樂觀鎖：實體加上 `[Timestamp] public uint Version { get; set; }`，[Npgsql 會對應到 `xmin`](https://www.npgsql.org/efcore/modeling/concurrency.html)。版本過期時回 `409`，並附上最新內容。缺少 `If-Match` 回 `428`。
+- [x] PLAN.md 指定過期時回 `409`。HTTP 標準對 `If-Match` 不符的回應是 `412`；這裡沿用 PLAN，因為前端只需要處理一種衝突。
+- [x] 前端改用細粒度 API。收到 `409` 時重新載入那張卡片，並保留使用者正在輸入的內容。
+- [x] `PUT /api/kanban` 保留到 R4，讓還沒重新整理的分頁可以繼續用。
+- [x] M3 把 `board_json` 改成可為空，並從 EF 模型移除這個屬性。EF 會自動產生 `DropColumn`，**要手動改成 `ALTER COLUMN`**；R2 還在讀寫這個欄位，現在刪掉會讓它出錯。
+- [x] AI 對話、復原與重置繼續走 R1 的同步方法。Function calling（PLAN.md 4.3）之後直接使用這組服務。
+- [ ] 保存對話到 `chat_sessions`、`chat_messages` 可以獨立進行。現在的對話只存在瀏覽器，沒有資料要回填。上線前先決定保留多久。R3 沒有包含這一項。
+
+實作時補充的決定：
+
+- **`BoardEditor` 處理單一卡片或欄位的修改，`BoardWriter` 處理整張看板的覆寫。** 兩者都先更新 `boards` 那一列。這個更新會鎖住整張看板，所以同一張看板的寫入會依序執行。
+- **`BoardEditor` 取得鎖之後直接比對版本，不依賴 `DbUpdateConcurrencyException`。** `DbUpdateConcurrencyException` 是 EF Core 發現資料列已被修改時丟出的例外。鎖已經擋住其他看板寫入，直接比對的結果就是準確的，也能同時取得要放進 `409` 的最新內容。
+- **M3 除了允許空值，也替 `board_json` 設定預設值（一張空看板）。** R2 載入 `board_json` 是空值的看板時會出錯。R3 啟動期間 R2 還在服務，回滾之後 R2 也會讀到 R3 建立的看板。
+- **移動卡片時，後端先找 `beforeId`（上方的卡片），找不到才找 `afterId`（下方的卡片），都找不到就放到欄位最後。** 鄰居剛好被別人移走時，使用者的移動仍然會成功。
+- **排序鍵超過 64 個字元時，後端重新產生整個欄位的排序鍵。** 使用者要在同一個位置連續插入數百次才會發生。這時欄位裡其他卡片的版本也會改變。
+- **`BoardWriter` 會保留順序沒有改變的排序鍵。** AI 或舊分頁覆寫整張看板時，沒有改到的卡片維持原本的版本，其他分頁就不會收到不必要的 `409`。
+- **AI 復原的快照（`BoardSnapshot`）多存了 `priority`、`assignee_id`、`due_date` 和 `wip_limit`。** AI 看不到這些值。AI 刪掉的卡片或欄位在復原時會連同這些值一起回來；沒有被刪掉的卡片和欄位保留目前的值。
+- **前端依序送出修改，一次只送一個請求。** 每個請求都需要前一個請求回傳的版本，否則使用者連續修改同一張卡片會和自己衝突。
+- **前端收到卡片編輯的 `409` 時，重新打開編輯表單。** 使用者改過的欄位保留輸入內容，沒有改過的欄位換成最新內容。移動、刪除和欄位改名發生衝突時，前端顯示訊息並重新載入看板。
+- **API 已經支援優先度、負責人、到期日、WIP 上限和新增欄位，但畫面還沒有這些功能。**
+- **`PUT /api/kanban` 不檢查版本。** 還沒重新整理的舊分頁仍然會覆寫整張看板，這個限制到 R4 移除 `PUT` 時才消失。AI 修改看板也一樣：AI 回覆期間使用者做的修改可能被覆寫，要等 Function calling 才能解決。
 
 ### R4：Contract
 
@@ -826,7 +843,10 @@ END $$;
 ### M3 `MakeBoardJsonNullable`（R3）
 
 ```sql
-ALTER TABLE boards ALTER COLUMN board_json DROP NOT NULL;
+-- 預設值給 R2 用：R2 無法載入 board_json 是空值的看板
+ALTER TABLE boards
+    ALTER COLUMN board_json DROP NOT NULL,
+    ALTER COLUMN board_json SET DEFAULT '{"columns":[],"cards":{}}';
 ```
 
 ### M4 `DropBoardJson`（R4）
@@ -854,8 +874,8 @@ ALTER TABLE boards DROP COLUMN board_json;
 **完成的條件：**
 
 - [ ] 搬遷：C4 全部通過，新執行個體有成功的自動備份，並完成一次還原演練。
-- [ ] 正規化：兩個分頁同時修改不同卡片，兩邊的修改都保留；修改同一張卡片時，後送出的收到 `409`。
-- [ ] 正規化：拖曳一張卡片只更新一列 `cards` 和一列 `boards`。
+- [x] 正規化：兩個分頁同時修改不同卡片，兩邊的修改都保留；修改同一張卡片時，後送出的收到 `409`。（本機測試通過）
+- [x] 正規化：拖曳一張卡片只更新一列 `cards` 和一列 `boards`。（本機測試通過）
 
 ---
 

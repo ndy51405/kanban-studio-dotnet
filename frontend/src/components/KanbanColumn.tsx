@@ -3,6 +3,7 @@ import clsx from "clsx";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import type { Card, Column } from "@/lib/kanban";
+import type { CardEdit, EditOutcome } from "@/lib/useBoard";
 import { KanbanCard } from "@/components/KanbanCard";
 import { NewCardForm } from "@/components/NewCardForm";
 import { CharCounter } from "@/components/CharCounter";
@@ -14,8 +15,8 @@ type KanbanColumnProps = {
   cards: Card[];
   onRename: (columnId: string, title: string) => void;
   onAddCard: (columnId: string, title: string, details: string) => void;
-  onDeleteCard: (columnId: string, cardId: string) => void;
-  onEditCard: (cardId: string, title: string, details: string) => void;
+  onDeleteCard: (cardId: string) => void;
+  onEditCard: (cardId: string, changes: CardEdit) => Promise<EditOutcome>;
   /** True when the board already holds the most cards it may: adding is blocked. */
   cardLimitReached?: boolean;
 };
@@ -101,7 +102,7 @@ export const KanbanColumn = ({
             <KanbanCard
               key={card.id}
               card={card}
-              onDelete={(cardId) => onDeleteCard(column.id, cardId)}
+              onDelete={onDeleteCard}
               onEdit={onEditCard}
             />
           ))}

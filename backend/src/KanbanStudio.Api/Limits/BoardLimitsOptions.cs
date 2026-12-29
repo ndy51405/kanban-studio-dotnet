@@ -18,4 +18,7 @@ public class BoardLimitsOptions
 
     /// <summary>Largest accepted <c>PUT /api/kanban</c> body, in bytes.</summary>
     public const long BoardRequestMaxBytes = 2 * 1024 * 1024;
+
+    /// <summary>Largest accepted body for a change to one card or column, in bytes.</summary>
+    public const long ItemRequestMaxBytes = 64 * 1024;
 }

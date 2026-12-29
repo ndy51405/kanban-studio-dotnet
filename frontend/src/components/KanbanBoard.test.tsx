@@ -1,40 +1,25 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import { KanbanBoard } from "@/components/KanbanBoard";
 import { initialData, type BoardData } from "@/lib/kanban";
+import { fakeBoardApi } from "@/test/fakeBoardApi";
 import { CARD_DETAILS_MAX, CARD_TITLE_MAX, COLUMN_TITLE_MAX, MAX_CARDS } from "@/lib/limits";
 
 const getFirstColumn = () => screen.getAllByTestId(/column-/i)[0];
 
 describe("KanbanBoard", () => {
+  let server: ReturnType<typeof fakeBoardApi>;
+
   beforeEach(() => {
     vi.restoreAllMocks();
-    vi.spyOn(global, "fetch").mockImplementation(async (url, init) => {
-      const urlStr = typeof url === "string" ? url : url.toString();
-      if (urlStr.includes("/api/kanban")) {
-        if (init?.method === "PUT") {
-          return {
-            ok: true,
-            json: async () => JSON.parse(init.body as string),
-          } as Response;
-        }
-        return {
-          ok: true,
-          json: async () => initialData,
-        } as Response;
-      }
-      return {
-        ok: true,
-        json: async () => ({}),
-      } as Response;
-    });
+    server = fakeBoardApi();
   });
 
   it("renders five columns after loading board data", async () => {
     render(<KanbanBoard />);
     expect(await screen.findAllByTestId(/column-/i)).toHaveLength(5);
-    expect(global.fetch).toHaveBeenCalledWith("/api/kanban", expect.anything());
+    expect(server.requests.map((r) => r.path)).toEqual(["/api/boards", "/api/boards/7"]);
   });
 
   it("renames a column and persists changes to API", async () => {
@@ -46,13 +31,9 @@ describe("KanbanBoard", () => {
     await userEvent.type(input, "New Name");
     expect(input).toHaveValue("New Name");
 
-    expect(global.fetch).toHaveBeenCalledWith(
-      "/api/kanban",
-      expect.objectContaining({
-        method: "PUT",
-        body: expect.stringContaining('"title":"New Name"'),
-      })
-    );
+    await waitFor(() => expect(server.board.columns[0].title).toBe("New Name"));
+    expect(server.changes().every((r) => r.path === "/api/boards/7/columns/col-backlog")).toBe(true);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("never saves a blank column title and restores the old one on blur", async () => {
@@ -61,16 +42,12 @@ describe("KanbanBoard", () => {
     const column = getFirstColumn();
     const input = within(column).getByLabelText("Column title");
     const original = (input as HTMLInputElement).value;
-    vi.mocked(global.fetch).mockClear();
 
     await userEvent.clear(input);
     await userEvent.type(input, "   ");
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(within(column).getByRole("alert")).toHaveTextContent(/column title can.t be empty/i);
-    expect(global.fetch).not.toHaveBeenCalledWith(
-      "/api/kanban",
-      expect.objectContaining({ method: "PUT" })
-    );
+    expect(server.changes()).toEqual([]);
 
     await userEvent.tab();
     expect(input).toHaveValue(original);
@@ -95,13 +72,9 @@ describe("KanbanBoard", () => {
     await userEvent.click(within(column).getByRole("button", { name: /add card/i }));
 
     expect(within(column).getByText("New card")).toBeInTheDocument();
-    expect(global.fetch).toHaveBeenCalledWith(
-      "/api/kanban",
-      expect.objectContaining({
-        method: "PUT",
-        body: expect.stringContaining('"title":"New card"'),
-      })
-    );
+    await waitFor(() => expect(Object.keys(server.board.cards)).toHaveLength(9));
+    const created = server.board.columns[0].cardIds[2];
+    expect(server.board.cards[created]).toMatchObject({ title: "New card", details: "Notes" });
 
     const deleteButton = within(column).getByRole("button", {
       name: /delete new card/i,
@@ -109,12 +82,9 @@ describe("KanbanBoard", () => {
     await userEvent.click(deleteButton);
 
     expect(within(column).queryByText("New card")).not.toBeInTheDocument();
-    expect(global.fetch).toHaveBeenCalledWith(
-      "/api/kanban",
-      expect.objectContaining({
-        method: "PUT",
-      })
-    );
+    await waitFor(() => expect(server.board.cards[created]).toBeUndefined());
+    expect(server.changes()).toHaveLength(2);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("edits a card and persists changes to API", async () => {
@@ -137,13 +107,10 @@ describe("KanbanBoard", () => {
     expect(within(card).getByText("Updated details")).toBeInTheDocument();
     expect(screen.queryByText("Align roadmap themes")).not.toBeInTheDocument();
 
-    expect(global.fetch).toHaveBeenCalledWith(
-      "/api/kanban",
-      expect.objectContaining({
-        method: "PUT",
-        body: expect.stringContaining('"title":"Updated title"'),
-      })
+    await waitFor(() =>
+      expect(server.board.cards["card-1"]).toMatchObject({ title: "Updated title", details: "Updated details" })
     );
+    expect(server.changes()).toHaveLength(1);
   });
 
   it("cancels editing a card without changes", async () => {
@@ -160,6 +127,155 @@ describe("KanbanBoard", () => {
 
     expect(within(card).getByText("Align roadmap themes")).toBeInTheDocument();
     expect(screen.queryByText("Discarded")).not.toBeInTheDocument();
+    expect(server.changes()).toEqual([]);
+  });
+
+  it("sends nothing when a card is saved without changes", async () => {
+    render(<KanbanBoard />);
+    await openEditor("card-1");
+    await userEvent.click(within(cardElement("card-1")).getByRole("button", { name: /save/i }));
+
+    expect(within(cardElement("card-1")).getByText("Align roadmap themes")).toBeInTheDocument();
+    expect(server.changes()).toEqual([]);
+  });
+});
+
+const cardElement = (id: string) => screen.getByTestId(`card-${id}`);
+
+/** Opens a card's edit form and returns its fields. */
+const openEditor = async (id: string) => {
+  await screen.findAllByTestId(/column-/i);
+  await userEvent.click(within(cardElement(id)).getByRole("button", { name: /^edit /i }));
+  return {
+    title: within(cardElement(id)).getByLabelText("Edit card title"),
+    details: within(cardElement(id)).getByLabelText("Edit card details"),
+  };
+};
+
+const retype = async (field: HTMLElement, text: string) => {
+  await userEvent.clear(field);
+  await userEvent.type(field, text);
+};
+
+const save = (id: string) =>
+  userEvent.click(within(cardElement(id)).getByRole("button", { name: /^save$/i }));
+
+describe("KanbanBoard changes made elsewhere", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("keeps the user's text when the card was changed elsewhere, and saves it the second time", async () => {
+    const server = fakeBoardApi();
+    render(<KanbanBoard />);
+    const fields = await openEditor("card-1");
+    await retype(fields.title, "My title");
+    server.changeCardElsewhere("card-1", { title: "Their title", details: "Their details" });
+    await save("card-1");
+
+    const card = cardElement("card-1");
+    expect(await within(card).findByRole("alert")).toHaveTextContent(/changed somewhere else.*Their title.*Their details/i);
+    expect(within(card).getByLabelText("Edit card title")).toHaveValue("My title");
+    // The user left the details alone, so saving again must not bring the old ones back.
+    expect(within(card).getByLabelText("Edit card details")).toHaveValue("Their details");
+    expect(server.board.cards["card-1"].title).toBe("Their title");
+
+    await save("card-1");
+    await waitFor(() =>
+      expect(server.board.cards["card-1"]).toMatchObject({ title: "My title", details: "Their details" })
+    );
+    expect(await within(card).findByText("My title")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("does not silently replace a change that a reload brought in while the form was open", async () => {
+    const server = fakeBoardApi();
+    render(<KanbanBoard />);
+    const fields = await openEditor("card-1");
+    await retype(fields.details, "My details");
+    server.changeCardElsewhere("card-1", { title: "Their title" });
+    // Deleting a card that changed elsewhere reloads the board.
+    server.changeCardElsewhere("card-3", { title: "Also changed" });
+    await userEvent.click(within(cardElement("card-3")).getByRole("button", { name: /^delete /i }));
+    expect(await screen.findByText("Also changed")).toBeInTheDocument();
+
+    await save("card-1");
+
+    expect(within(cardElement("card-1")).getByRole("alert")).toHaveTextContent("Their title");
+    expect(within(cardElement("card-1")).getByLabelText("Edit card title")).toHaveValue("Their title");
+    expect(within(cardElement("card-1")).getByLabelText("Edit card details")).toHaveValue("My details");
+    expect(server.board.cards["card-1"].details).toBe(initialData.cards["card-1"].details);
+  });
+
+  it("brings back a card whose delete was refused, and says why", async () => {
+    const server = fakeBoardApi();
+    render(<KanbanBoard />);
+    await screen.findAllByTestId(/column-/i);
+    server.changeCardElsewhere("card-1", { title: "Still needed" });
+
+    await userEvent.click(within(cardElement("card-1")).getByRole("button", { name: /^delete /i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("“Still needed” was changed somewhere else");
+    expect(await within(cardElement("card-1")).findByText("Still needed")).toBeInTheDocument();
+    expect(server.board.cards["card-1"]).toBeDefined();
+  });
+
+  it("shows the other name and the user's when a column was renamed elsewhere", async () => {
+    const server = fakeBoardApi();
+    render(<KanbanBoard />);
+    await screen.findAllByTestId(/column-/i);
+    server.changeColumnElsewhere("col-backlog", "Theirs");
+
+    const input = within(getFirstColumn()).getByLabelText("Column title");
+    await userEvent.type(input, "!");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/renamed to “Theirs”.*“Backlog!” was not saved/);
+    expect(input).toHaveValue("Theirs");
+    // Renaming still works afterwards, even back to a name used before.
+    await retype(input, "Backlog");
+    await waitFor(() => expect(server.board.columns[0].title).toBe("Backlog"));
+  });
+
+  it("does not conflict with itself: quick changes to one card go out in order", async () => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let held = false;
+    const server = fakeBoardApi(initialData, (request) => {
+      if (request.method !== "PATCH" || held) return undefined;
+      held = true;
+      return gate as unknown as Promise<Response>;
+    });
+    render(<KanbanBoard />);
+    await retype((await openEditor("card-1")).title, "First");
+    await save("card-1");
+    await retype((await openEditor("card-1")).title, "Second");
+    await save("card-1");
+    await userEvent.click(within(cardElement("card-1")).getByRole("button", { name: /^delete /i }));
+    expect(server.changes()).toHaveLength(1);
+
+    await act(async () => release());
+
+    await waitFor(() => expect(server.board.cards["card-1"]).toBeUndefined());
+    expect(server.changes().map((r) => [r.method, r.body?.title])).toEqual([
+      ["PATCH", "First"],
+      ["PATCH", "Second"],
+      ["DELETE", undefined],
+    ]);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("opens the form again with the user's text when a save fails", async () => {
+    fakeBoardApi(initialData, (request) =>
+      request.method === "PATCH"
+        ? ({ ok: false, status: 500, json: async () => ({}) } as Response)
+        : undefined
+    );
+    render(<KanbanBoard />);
+    await retype((await openEditor("card-1")).title, "Do not lose this");
+    await save("card-1");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Failed to save changes to the server.");
+    expect(within(cardElement("card-1")).getByLabelText("Edit card title")).toHaveValue("Do not lose this");
   });
 });
 
@@ -174,12 +290,15 @@ describe("KanbanBoard reset", () => {
     columns: initialData.columns.map((c) => ({ ...c, cardIds: [] })),
   };
 
-  const mockApi = () =>
-    vi.spyOn(global, "fetch").mockImplementation(async (url) => {
-      const urlStr = typeof url === "string" ? url : url.toString();
-      const body = urlStr.endsWith("/api/kanban/reset") ? initialData : emptyBoard;
-      return { ok: true, status: 200, json: async () => body } as Response;
+  const mockApi = () => {
+    const server = fakeBoardApi(emptyBoard, (request) => {
+      if (request.path === "/api/kanban/reset") {
+        Object.assign(server.board, structuredClone(initialData));
+      }
+      return undefined;
     });
+    return server;
+  };
 
   it("restores the sample board after confirmation", async () => {
     mockApi();
@@ -214,20 +333,8 @@ describe("KanbanBoard limits", () => {
     vi.restoreAllMocks();
   });
 
-  const mockApi = (board: BoardData, putResponse?: { status: number; detail: string }) =>
-    vi.spyOn(global, "fetch").mockImplementation(async (_url, init) => {
-      if (init?.method === "PUT" && putResponse) {
-        return {
-          ok: false,
-          status: putResponse.status,
-          json: async () => ({ detail: putResponse.detail }),
-        } as Response;
-      }
-      return { ok: true, status: 200, json: async () => board } as Response;
-    });
-
   it("limits the new card fields and shows their counters", async () => {
-    mockApi(initialData);
+    fakeBoardApi();
     render(<KanbanBoard />);
     await screen.findAllByTestId(/column-/i);
     const column = getFirstColumn();
@@ -244,7 +351,7 @@ describe("KanbanBoard limits", () => {
   });
 
   it("limits the edited card fields and the column title", async () => {
-    mockApi(initialData);
+    fakeBoardApi();
     render(<KanbanBoard />);
     await screen.findAllByTestId(/column-/i);
 
@@ -284,7 +391,7 @@ describe("KanbanBoard limits", () => {
       ],
       cards,
     };
-    mockApi(fullBoard);
+    fakeBoardApi(fullBoard);
     render(<KanbanBoard />);
     await screen.findAllByTestId(/column-/i);
 
@@ -293,7 +400,11 @@ describe("KanbanBoard limits", () => {
   });
 
   it("shows the server's reason when a save is rejected", async () => {
-    mockApi(initialData, { status: 422, detail: "A board can have at most 200 cards." });
+    fakeBoardApi(initialData, (request) =>
+      request.method === "DELETE"
+        ? ({ ok: false, status: 422, json: async () => ({ detail: "A board can have at most 200 cards." }) } as Response)
+        : undefined
+    );
     render(<KanbanBoard />);
     await screen.findAllByTestId(/column-/i);
 

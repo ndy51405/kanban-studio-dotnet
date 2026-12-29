@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace KanbanStudio.Api.Data.Entities;
 
 /// <summary>One card on a board. Not to be confused with the API's <see cref="Models.Card"/>.</summary>
@@ -22,6 +24,10 @@ public class Card : ITenantOwned
     public DateOnly? DueDate { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
+
+    /// <summary>PostgreSQL's <c>xmin</c>, which changes on every update of the row: the version clients send in If-Match.</summary>
+    [Timestamp]
+    public uint Version { get; set; }
 
     public Board Board { get; set; } = null!;
     public BoardColumn Column { get; set; } = null!;

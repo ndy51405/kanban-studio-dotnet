@@ -75,6 +75,8 @@ export const zhTW: Messages = {
   "board.dismiss": "關閉",
   "board.loadFailed": "無法載入最新的看板資料，先顯示本機的內容。",
   "board.saveFailed": "無法把變更存到伺服器。",
+  "board.changedElsewhere": "「{title}」已在其他地方被修改，所以剛才的操作沒有儲存。畫面上是最新的內容。",
+  "board.columnChangedElsewhere": "這個欄位已在其他地方改名為「{title}」，所以你輸入的「{draft}」沒有儲存。",
   "board.resetFailed": "無法重置看板。",
   "board.cardLimit": "看板已經有 {max} 張卡片，達到上限。",
   "board.noDetails": "尚無說明。",
@@ -88,6 +90,7 @@ export const zhTW: Messages = {
   // Cards
   "card.titleLabel": "編輯卡片標題",
   "card.detailsLabel": "編輯卡片說明",
+  "card.conflict": "這張卡片已在其他地方被修改。你輸入的內容還在，再按一次儲存會取代最新的內容：",
   "card.save": "儲存",
   "card.cancel": "取消",
   "card.edit": "編輯",

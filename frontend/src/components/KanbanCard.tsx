@@ -3,6 +3,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import clsx from "clsx";
 import type { Card } from "@/lib/kanban";
+import type { CardEdit, EditOutcome } from "@/lib/useBoard";
 import { CharCounter } from "@/components/CharCounter";
 import { CARD_DETAILS_MAX, CARD_TITLE_MAX } from "@/lib/limits";
 import { useT } from "@/preferences/PreferencesProvider";
@@ -10,7 +11,8 @@ import { useT } from "@/preferences/PreferencesProvider";
 type KanbanCardProps = {
   card: Card;
   onDelete: (cardId: string) => void;
-  onEdit: (cardId: string, title: string, details: string) => void;
+  /** Saves the changes; the card shows them until the outcome is known. */
+  onEdit: (cardId: string, changes: CardEdit) => Promise<EditOutcome>;
 };
 
 export const KanbanCard = ({ card, onDelete, onEdit }: KanbanCardProps) => {
@@ -18,6 +20,10 @@ export const KanbanCard = ({ card, onDelete, onEdit }: KanbanCardProps) => {
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState(card.title);
   const [details, setDetails] = useState(card.details);
+  // The card's text that the draft started from, to tell what the user changed and what changed elsewhere.
+  const [base, setBase] = useState({ title: card.title, details: card.details });
+  // The card's latest text, when someone else changed it while the user was editing.
+  const [conflict, setConflict] = useState<{ title: string; details: string } | null>(null);
   const titleCounterId = useId();
   const detailsCounterId = useId();
 
@@ -32,16 +38,46 @@ export const KanbanCard = ({ card, onDelete, onEdit }: KanbanCardProps) => {
   const startEditing = () => {
     setTitle(card.title);
     setDetails(card.details);
+    setBase({ title: card.title, details: card.details });
+    setConflict(null);
     setIsEditing(true);
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  /** Keeps what the user typed, takes the latest text for a field they left alone, and shows what it now replaces. */
+  const showConflict = (latest: { title: string; details: string }) => {
+    if (title.trim() === base.title) setTitle(latest.title);
+    if (details.trim() === base.details) setDetails(latest.details);
+    setBase({ title: latest.title, details: latest.details });
+    setConflict({ title: latest.title, details: latest.details });
+    setIsEditing(true);
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!title.trim()) {
       return;
     }
-    onEdit(card.id, title.trim(), details.trim());
+    if (card.title !== base.title || card.details !== base.details) {
+      // The board was reloaded with someone else's change while this form was open.
+      showConflict(card);
+      return;
+    }
+
+    const changes: CardEdit = {};
+    if (title.trim() !== base.title) changes.title = title.trim();
+    if (details.trim() !== base.details) changes.details = details.trim();
     setIsEditing(false);
+    setConflict(null);
+    if (Object.keys(changes).length === 0) {
+      return;
+    }
+
+    const outcome = await onEdit(card.id, changes);
+    if (outcome.status === "conflict") {
+      showConflict(outcome.current);
+    } else if (outcome.status === "failed") {
+      setIsEditing(true);
+    }
   };
 
   return (
@@ -60,6 +96,16 @@ export const KanbanCard = ({ card, onDelete, onEdit }: KanbanCardProps) => {
     >
       {isEditing ? (
         <form onSubmit={handleSubmit} className="space-y-3">
+          {conflict ? (
+            <div
+              role="alert"
+              className="rounded-(--radius-small) border border-(--danger-line) bg-(--danger-bg) px-3 py-2 text-xs leading-5 text-(--danger-ink)"
+            >
+              <p>{t("card.conflict")}</p>
+              <p className="mt-1 font-semibold break-words">{conflict.title}</p>
+              <p className="break-words">{conflict.details}</p>
+            </div>
+          ) : null}
           <div className="space-y-1">
             <input
               value={title}

@@ -1,20 +1,23 @@
 namespace KanbanStudio.Api.Data.Entities;
 
 /// <summary>
-/// A tenant's kanban board (one board per tenant). Its content is stored twice while it moves out of
-/// <see cref="BoardJson"/> and into <see cref="Columns"/> and <see cref="Cards"/>; change it only through
-/// <see cref="BoardWriter"/>.
+/// A tenant's kanban board (one board per tenant). Every change to its content first updates this row, which locks it,
+/// so writes to one board run one after the other.
 /// </summary>
+/// <remarks>
+/// The table still has <c>board_json</c>, which release R2 reads and writes. Nothing here uses it any more
+/// (docs/DB_MIGRATION_PLAN.md, section 6).
+/// </remarks>
 public class Board : ITenantOwned
 {
     public long Id { get; set; }
     public long TenantId { get; set; }
     public string Name { get; set; } = "Kanban Studio";
 
-    /// <summary>The whole board as one JSON document. No longer read.</summary>
-    public string BoardJson { get; set; } = string.Empty;
-
-    /// <summary>The board as it was before the last AI change, so the user can undo it; null when there is nothing to undo.</summary>
+    /// <summary>
+    /// The board as it was before the last AI change (a <see cref="BoardSnapshot"/>), so the user can undo it; null
+    /// when there is nothing to undo.
+    /// </summary>
     public string? PreviousBoardJson { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 

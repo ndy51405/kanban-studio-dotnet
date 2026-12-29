@@ -1,4 +1,4 @@
-import type { BoardData } from "./kanban";
+import type { BoardData, Card, Column } from "./kanban";
 import type { Locale } from "@/i18n";
 import type { ServerPreferences } from "@/preferences/preferences";
 
@@ -60,6 +60,17 @@ export class ApiError extends Error {
     super(message);
     this.name = "ApiError";
     this.status = status;
+  }
+}
+
+/** A 409: the card or column changed since it was loaded. `current` is what the server has now. */
+export class ConflictError<T> extends ApiError {
+  readonly current: T;
+
+  constructor(message: string, current: T) {
+    super(message, 409);
+    this.name = "ConflictError";
+    this.current = current;
   }
 }
 
@@ -143,26 +154,89 @@ export async function upgradeGuest(payload: LoginPayload): Promise<Session> {
   return res.json();
 }
 
-export async function fetchKanbanBoard(): Promise<BoardData> {
-  const res = await authFetch("/api/kanban");
+/** Loads a board with the versions of its cards and columns; without an id, the tenant's (only) board. */
+export async function fetchKanbanBoard(boardId?: number): Promise<BoardData> {
+  let id = boardId;
+  if (id === undefined) {
+    const res = await authFetch("/api/boards");
+    if (!res.ok) {
+      throw await errorFrom(res, "Failed to load kanban board");
+    }
+    const boards: { id: number }[] = await res.json();
+    if (boards.length === 0) {
+      throw new ApiError("Board not found", 404);
+    }
+    id = boards[0].id;
+  }
+
+  const res = await authFetch(`/api/boards/${id}`);
   if (!res.ok) {
     throw await errorFrom(res, "Failed to load kanban board");
   }
   return res.json();
 }
 
-export async function updateKanbanBoard(board: BoardData): Promise<BoardData> {
-  const res = await authFetch("/api/kanban", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(board),
+/** Changes one card or column. Throws a ConflictError when `version` is no longer the current one. */
+async function changeBoard(method: string, path: string, body?: object, version?: number): Promise<Response> {
+  const headers: Record<string, string> = {};
+  if (body) headers["Content-Type"] = "application/json";
+  if (version !== undefined) headers["If-Match"] = `"${version}"`;
+
+  const res = await authFetch(`/api/boards/${path}`, {
+    method,
+    headers,
+    body: body && JSON.stringify(body),
   });
-
-  if (!res.ok) {
-    throw await errorFrom(res, "Failed to save kanban board");
+  if (res.status === 409) {
+    const { detail, current } = await res.json();
+    throw new ConflictError(detail, current);
   }
+  if (!res.ok) {
+    throw await errorFrom(res, "Failed to save the change");
+  }
+  return res;
+}
 
-  return res.json();
+const cardPath = (boardId: number, cardId: string) => `${boardId}/cards/${encodeURIComponent(cardId)}`;
+
+/** Adds a card at the end of a column. */
+export async function createCard(
+  boardId: number,
+  card: { id: string; columnId: string; title: string; details: string }
+): Promise<Card> {
+  return (await changeBoard("POST", `${boardId}/cards`, card)).json();
+}
+
+export async function updateCard(
+  boardId: number,
+  cardId: string,
+  changes: Partial<Pick<Card, "title" | "details">>,
+  version: number
+): Promise<Card> {
+  return (await changeBoard("PATCH", cardPath(boardId, cardId), changes, version)).json();
+}
+
+/** Moves a card between two neighbours; `beforeId` is the card above it and `afterId` the one below. */
+export async function moveCardTo(
+  boardId: number,
+  cardId: string,
+  target: { columnId: string; beforeId: string | null; afterId: string | null },
+  version: number
+): Promise<Card> {
+  return (await changeBoard("POST", `${cardPath(boardId, cardId)}/move`, target, version)).json();
+}
+
+export async function deleteCard(boardId: number, cardId: string, version: number): Promise<void> {
+  await changeBoard("DELETE", cardPath(boardId, cardId), undefined, version);
+}
+
+export async function updateColumn(
+  boardId: number,
+  columnId: string,
+  changes: Pick<Column, "title">,
+  version: number
+): Promise<Omit<Column, "cardIds">> {
+  return (await changeBoard("PATCH", `${boardId}/columns/${encodeURIComponent(columnId)}`, changes, version)).json();
 }
 
 export interface ChatMessage {

@@ -1,4 +1,3 @@
-using System.Text.Json;
 using KanbanStudio.Api.Data.Entities;
 using KanbanStudio.Api.Models;
 using Microsoft.EntityFrameworkCore;
@@ -46,18 +45,22 @@ public class BoardRepository : IBoardRepository
     public async Task<bool> UpdateFromAiAsync(BoardData boardData, CancellationToken ct = default) =>
         await WriteAsync(board =>
         {
-            board.PreviousBoardJson = JsonSerializer.Serialize(ReadTables(board));
+            board.PreviousBoardJson = BoardSnapshot.Take(board);
             return boardData;
         }, ct) != null;
 
-    public Task<BoardData?> UndoAiChangeAsync(CancellationToken ct = default) =>
-        WriteAsync(board =>
+    public async Task<BoardData?> UndoAiChangeAsync(CancellationToken ct = default)
+    {
+        var restored = await WriteAsync(board =>
         {
             if (board.PreviousBoardJson is not { Length: > 0 } previous) return null;
 
             board.PreviousBoardJson = null;
-            return JsonSerializer.Deserialize<BoardData>(previous);
+            return BoardSnapshot.Read(previous);
         }, ct);
+        // The snapshot's extra values stay out of the response.
+        return restored == null ? null : new BoardData { Columns = restored.Columns, Cards = restored.Cards };
+    }
 
     public Task<BoardData?> ResetAsync(string? locale, CancellationToken ct = default) =>
         WriteAsync(board =>
@@ -66,25 +69,6 @@ public class BoardRepository : IBoardRepository
             board.PreviousBoardJson = null;
             return BoardSeed.Create(locale);
         }, ct);
-
-    /// <summary>
-    /// The board as its Columns and Cards have it. Not BoardJson: after going back from release R3, which no longer
-    /// writes it, that is out of date.
-    /// </summary>
-    private static BoardData ReadTables(Board board)
-    {
-        var cards = board.Cards.OrderBy(c => c.Position, StringComparer.Ordinal).ToList();
-        return new BoardData
-        {
-            Columns = board.Columns.OrderBy(c => c.Position, StringComparer.Ordinal).Select(c => new Column
-            {
-                Id = c.PublicId,
-                Title = c.Title,
-                CardIds = cards.Where(card => card.ColumnId == c.Id).Select(card => card.PublicId).ToList(),
-            }).ToList(),
-            Cards = cards.ToDictionary(c => c.PublicId, c => new Models.Card { Id = c.PublicId, Title = c.Title, Details = c.Details }),
-        };
-    }
 
     /// <summary>
     /// Replaces the board with what <paramref name="change"/> returns, in one transaction. Returns the new board, or
@@ -104,8 +88,33 @@ public class BoardRepository : IBoardRepository
         if (change(board) is not { } data) return null;
 
         BoardWriter.Write(_db, board, data, now);
+        if (data is BoardSnapshot snapshot)
+        {
+            await RestoreExtrasAsync(board, snapshot, ct);
+        }
         await _db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return data;
+    }
+
+    /// <summary>
+    /// Gives the cards and columns that <paramref name="snapshot"/> brought back their other values. Those that were
+    /// never deleted still have theirs.
+    /// </summary>
+    private async Task RestoreExtrasAsync(Board board, BoardSnapshot snapshot, CancellationToken ct)
+    {
+        foreach (var column in board.Columns.Where(c => _db.Entry(c).State == EntityState.Added))
+        {
+            column.WipLimit = snapshot.WipLimits.TryGetValue(column.PublicId, out var limit) ? limit : null;
+        }
+        foreach (var card in board.Cards.Where(c => _db.Entry(c).State == EntityState.Added))
+        {
+            if (!snapshot.CardExtras.TryGetValue(card.PublicId, out var extras)) continue;
+
+            card.Priority = extras.Priority;
+            card.DueDate = extras.DueDate;
+            // The assignee may have been deleted since.
+            card.AssigneeId = await _db.Users.AnyAsync(u => u.Id == extras.AssigneeId, ct) ? extras.AssigneeId : null;
+        }
     }
 }

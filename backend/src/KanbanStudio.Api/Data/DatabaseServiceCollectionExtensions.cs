@@ -21,6 +21,7 @@ public static class DatabaseServiceCollectionExtensions
 
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IBoardRepository, BoardRepository>();
+        services.AddScoped<BoardEditor>();
 
         return services;
     }
