@@ -131,6 +131,28 @@ public class ChatApiTests
     }
 
     [Fact]
+    public async Task Chat_AiBusy_Returns503WithUsageAndWithoutInternalDetails()
+    {
+        var fakeService = new FakeChatService
+        {
+            Handler = (msg, history, board) =>
+                throw new AiBusyException("internal-detail", new HttpRequestException("upstream-detail"))
+        };
+
+        using var factory = new CustomWebApplicationFactory { MockChatService = fakeService };
+        var client = await factory.CreateAuthenticatedClientAsync();
+
+        var response = await client.PostAsJsonAsync("/api/chat", new AIChatRequest { Message = "hi", History = [] });
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Contains("busy", body);
+        Assert.Contains("\"usage\"", body);
+        Assert.DoesNotContain("internal-detail", body);
+        Assert.DoesNotContain("upstream-detail", body);
+    }
+
+    [Fact]
     public async Task Chat_ServiceFailure_Returns500WithoutInternalDetails()
     {
         var fakeService = new FakeChatService

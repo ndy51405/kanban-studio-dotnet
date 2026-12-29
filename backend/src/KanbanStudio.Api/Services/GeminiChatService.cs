@@ -6,6 +6,7 @@ using KanbanStudio.Api.Limits;
 using KanbanStudio.Api.Localization;
 using KanbanStudio.Api.Models;
 using Microsoft.Extensions.Options;
+using Polly.Timeout;
 
 namespace KanbanStudio.Api.Services;
 
@@ -51,17 +52,20 @@ public class GeminiChatService : IAIChatService
     private readonly HttpClient _httpClient;
     private readonly IConfiguration _configuration;
     private readonly AiLimitsOptions _aiLimits;
+    private readonly TimeProvider _time;
     private readonly ILogger<GeminiChatService> _logger;
 
     public GeminiChatService(
         HttpClient httpClient,
         IConfiguration configuration,
         IOptions<AiLimitsOptions> aiLimits,
+        TimeProvider time,
         ILogger<GeminiChatService> logger)
     {
         _httpClient = httpClient;
         _configuration = configuration;
         _aiLimits = aiLimits.Value;
+        _time = time;
         _logger = logger;
         LoadDotEnvIfPresent();
     }
@@ -129,16 +133,36 @@ public class GeminiChatService : IAIChatService
         var apiKey = GetApiKey();
         var model = GetModel();
 
+        // Retries and the per-model time limit are in the HttpClient's resilience handler (see GeminiResilience).
+        using var deadline = new CancellationTokenSource(GeminiResilience.TotalTimeout, _time);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
+
         try
         {
-            return await CallGeminiAsync(model, apiKey, message, history, currentBoard, locale, cancellationToken);
+            try
+            {
+                return await CallGeminiAsync(model, apiKey, message, history, currentBoard, locale, linked.Token);
+            }
+            catch (Exception ex) when (IsTemporary(ex) && model != FallbackModel)
+            {
+                _logger.LogWarning(ex, "Gemini model {Model} is unavailable, trying fallback model {FallbackModel}", model, FallbackModel);
+                return await CallGeminiAsync(FallbackModel, apiKey, message, history, currentBoard, locale, linked.Token);
+            }
         }
-        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.ServiceUnavailable && model != FallbackModel)
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested && (IsTemporary(ex) || ex is OperationCanceledException))
         {
-            _logger.LogWarning("Gemini model {Model} returned 503 Service Unavailable, retrying with fallback model {FallbackModel}", model, FallbackModel);
-            return await CallGeminiAsync(FallbackModel, apiKey, message, history, currentBoard, locale, cancellationToken);
+            throw new AiBusyException("Gemini is overloaded, unreachable or too slow.", ex);
         }
     }
+
+    /// <summary>Whether another model, or the same one a little later, may succeed: 408, 429, 5xx, no connection, or too slow.</summary>
+    private static bool IsTemporary(Exception ex) => ex switch
+    {
+        TimeoutRejectedException => true,
+        HttpRequestException { StatusCode: null } => true,
+        HttpRequestException { StatusCode: { } status } => (int)status is 408 or 429 or >= 500,
+        _ => false
+    };
 
     private async Task<AIChatResponse> CallGeminiAsync(
         string model,
@@ -228,7 +252,7 @@ public class GeminiChatService : IAIChatService
         request.Headers.Add(ApiKeyHeader, apiKey);
         request.Content = new StringContent(requestJson, Encoding.UTF8, "application/json");
 
-        var response = await _httpClient.SendAsync(request, cancellationToken);
+        using var response = await _httpClient.SendAsync(request, cancellationToken);
         var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
 
         if (!response.IsSuccessStatusCode)

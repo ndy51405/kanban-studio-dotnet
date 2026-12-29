@@ -1,6 +1,6 @@
 # Kanban Studio 規劃與進度（`PLAN.md`）
 
-本文件合併了原本的雲端部署計畫（`PLAN_CLOUD.md`）和企業化計畫（`PLAN_ENTERPRISE.md`），並更新到 2026-12-27 的狀態。原始版本可以在 git 歷史中找到。
+本文件合併了原本的雲端部署計畫（`PLAN_CLOUD.md`）和企業化計畫（`PLAN_ENTERPRISE.md`），並更新到 2026-12-29 的狀態。原始版本可以在 git 歷史中找到。
 
 - 實際部署的逐步紀錄：[DEPLOY_GCP_LOG.md](DEPLOY_GCP_LOG.md)
 - CI/CD 設定：[CICD_TUTORIAL.md](CICD_TUTORIAL.md)
@@ -32,7 +32,7 @@ flowchart LR
 | 資料 | PostgreSQL；`tenants`、`users`、`boards`、`ai_usage` 四張表，看板內容存成一份 `jsonb`；EF Core Migrations 在啟動時套用 |
 | 驗證 | JWT（HS256、8 小時）；密碼 PBKDF2-SHA256；註冊或以訪客進入時自動建立一個租戶 |
 | 多租戶 | token 帶 `tenant_id`，EF Core 全域查詢過濾器依租戶過濾，沒有租戶時查不到任何資料（fail closed） |
-| AI | Gemini（`gemini-3.5-flash-lite`，503 時改用 `gemini-3.8-flash`），結構化 JSON 輸出；每日額度、輸出驗證、可復原上一次 AI 修改 |
+| AI | Gemini（`gemini-3.5-flash-lite`，忙碌時先重試再改用 `gemini-3.8-flash`），結構化 JSON 輸出；每日額度、輸出驗證、可復原上一次 AI 修改 |
 | 部署 | Cloud Run（公開，IAP 可選）、Cloud SQL `kanban-pg`（Enterprise、`db-f1-micro`、每日備份與 PITR）、Secret Manager、Artifact Registry；Terraform 管理 |
 | CI/CD | GitHub Actions：PR 跑前後端測試與 Docker 建置；合併到 `main` 自動部署 |
 
@@ -50,7 +50,7 @@ flowchart LR
 | P0 | 費用控管 | ❌ | 帳單預算警示與 Gemini 用量上限，見 4.1 |
 | P1 | EF Core + PostgreSQL + Migrations | ✅ | — |
 | P1 | 正規化資料表、細粒度 API、樂觀鎖 | ❌ | 輸入驗證已完成；其餘見 4.2 |
-| P2 | AI 治理（function calling、韌性、配額） | 🟡 | 已有每日額度、輸出驗證、復原、對話歷史上限、prompt injection 防護、503 備援；缺 function calling、重試與斷路器、串流、token 用量，見 4.3 |
+| P2 | AI 治理（function calling、韌性、配額） | 🟡 | 已有每日額度、輸出驗證、復原、對話歷史上限、prompt injection 防護、重試與備援模型；缺 function calling、斷路器、串流、token 用量，見 4.3 |
 | P2 | 多租戶與協作 | 🟡 | 已做租戶隔離（含訪客租戶）；缺成員、RBAC、稽核、即時同步，見 4.4 |
 | P3 | 可觀測性與錯誤處理 | 🟡 | AI 錯誤已不外洩；資料庫已有自動備份；缺 ProblemDetails、健康檢查、告警，見 4.5 |
 | P3 | 前端品質 | ❌ | 多語系已在 4.8 完成；其餘見 4.6 |
@@ -157,7 +157,11 @@ flowchart LR
 目前 AI 修改看板的方式是要求模型回傳**整份**看板，再整份覆寫。看板變大時既慢又耗 token，模型漏掉卡片就會造成資料遺失。
 
 - [ ] 改用 **Gemini function calling**：`create_card`、`update_card`、`move_card`、`delete_card`（需使用者確認或軟刪除）、`rename_column`。在交易中逐一執行並驗證，模型不可能誤刪無關的卡片。
-- [ ] 用 `Microsoft.Extensions.Http.Resilience` 加上重試（指數退避加 jitter）、逾時、斷路器，處理 429 和 5xx。
+- [x] 後端用 `Microsoft.Extensions.Http.Resilience`（.NET 官方的 HTTP 韌性套件）處理 Gemini 暫時過載，設定在 `GeminiResilience.cs`：
+  - 後端遇到 429、5xx 或連線失敗時，對同一個模型最多重試 2 次，重試之間用指數退避（每次等待時間加倍）加 jitter（隨機誤差，避免大家同時重試）。
+  - 每個模型（含重試）最多用 25 秒；主要模型仍失敗或太慢時，後端改用備援模型 `gemini-3.8-flash`。整個請求最多 45 秒。
+  - 兩個模型都失敗時，API 回傳 503，前端依介面語言顯示「AI 忙碌中，請稍後再試」。其他 AI 錯誤仍回傳 500。
+- [ ] 後端加上斷路器（連續失敗時暫停呼叫 Gemini 一段時間，直接回覆忙碌）。
 - [ ] Server-Sent Events 串流回覆。
 - [x] 防範 prompt injection（卡片內容加上分隔標記、驗證輸出）。
 - [ ] 保存對話紀錄與 token 用量（`PromptTokenCount`、`CandidatesTokenCount`），依租戶計算配額與成本。目前只依「請求次數」計算每日額度（見 3.6），沒有保存對話或 token 數。

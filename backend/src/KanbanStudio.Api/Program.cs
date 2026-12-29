@@ -13,7 +13,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services
 builder.Services.Configure<AiLimitsOptions>(builder.Configuration.GetSection(AiLimitsOptions.SectionName));
 builder.Services.Configure<BoardLimitsOptions>(builder.Configuration.GetSection(BoardLimitsOptions.SectionName));
-builder.Services.AddHttpClient<IAIChatService, GeminiChatService>();
+builder.Services.AddGeminiChat();
 builder.Services.AddScoped<IAiUsageService, AiUsageService>();
 builder.Services.AddKanbanDatabase(builder.Configuration);
 
