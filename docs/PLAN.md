@@ -145,11 +145,11 @@ flowchart LR
 
 ### 4.2 P1：資料模型、API 與並行
 
-目前每次拖曳或編輯都用 `PUT /api/kanban` 覆寫整份看板 JSON，同時操作時後寫的會蓋掉先寫的（lost update）。
+正式環境目前每次拖曳或編輯都用 `PUT /api/kanban` 覆寫整份看板 JSON，同時操作時後寫的會蓋掉先寫的（lost update）。下面的細粒度 API 與樂觀鎖已經在本機完成，會隨第三次發版（R3）上線。
 
 - [ ] 把 `board_json` 拆成正規化的資料表：`Boards`（每個租戶可以有多張）、`Columns`（`Position`、`WipLimit`）、`Cards`（`Position`、`Priority`、`AssigneeId`、`DueDate`）、`ChatSessions` / `ChatMessages`。用 expand／contract 的方式分四次發版，ER model 與 SQL 見 [DB_MIGRATION_PLAN.md](DB_MIGRATION_PLAN.md) 第 5～7 節。搬遷已經切換完成，合併收尾後就可以開始第一次發版（R1）。
-- [ ] 細粒度 API：`POST /api/boards/{boardId}/cards`、`PATCH .../cards/{cardId}`、`POST .../cards/{cardId}/move`（fractional index 排序）、`DELETE .../cards/{cardId}`、欄位的新增與修改。
-- [ ] 樂觀鎖：用 PostgreSQL 的 `xmin` 當 row version，搭配 `ETag` / `If-Match`，過期的更新回 `409 Conflict`。
+- [x] 細粒度 API：`POST /api/boards/{boardId}/cards`、`PATCH .../cards/{cardId}`、`POST .../cards/{cardId}/move`（fractional index 排序）、`DELETE .../cards/{cardId}`、欄位的新增與修改。
+- [x] 樂觀鎖：用 PostgreSQL 的 `xmin` 當 row version，搭配 `ETag` / `If-Match`，過期的更新回 `409 Conflict`。
 - [x] 輸入驗證：標題與內容長度上限、欄位 ID 正確、請求大小上限。沒有用 FluentValidation，而是自己寫的 `BoardValidator`（見 3.3）。
 
 ### 4.3 P2：AI 治理與可靠性

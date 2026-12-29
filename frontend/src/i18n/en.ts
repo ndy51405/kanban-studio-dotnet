@@ -77,6 +77,8 @@ export const en = {
   "board.dismiss": "Dismiss",
   "board.loadFailed": "Failed to load latest board data. Using local state.",
   "board.saveFailed": "Failed to save changes to the server.",
+  "board.changedElsewhere": "“{title}” was changed somewhere else, so your last action was not saved. This is the latest version.",
+  "board.columnChangedElsewhere": "This column was renamed to “{title}” somewhere else, so your name “{draft}” was not saved.",
   "board.resetFailed": "Failed to reset the board.",
   "board.cardLimit": "The board already has {max} cards, the most it can hold.",
   "board.noDetails": "No details yet.",
@@ -90,6 +92,7 @@ export const en = {
   // Cards
   "card.titleLabel": "Edit card title",
   "card.detailsLabel": "Edit card details",
+  "card.conflict": "This card was changed somewhere else. Your text is still here. Save again to replace the latest version:",
   "card.save": "Save",
   "card.cancel": "Cancel",
   "card.edit": "Edit",

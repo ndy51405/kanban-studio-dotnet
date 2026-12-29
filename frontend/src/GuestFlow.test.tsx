@@ -34,7 +34,8 @@ function mockApi(upgradeStatus: 200 | 409 = 200) {
     if (path === "/api/auth/upgrade") {
       return upgradeStatus === 200 ? json(200, savedSession) : json(409, { detail: "That username is already taken." });
     }
-    if (path.startsWith("/api/kanban")) return json(200, initialData);
+    if (path === "/api/boards") return json(200, [{ id: 7 }]);
+    if (path.startsWith("/api/boards/")) return json(200, { ...initialData, id: 7 });
     return json(200, {});
   });
 }

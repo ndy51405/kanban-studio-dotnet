@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -12,8 +12,8 @@ import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
 import { ChatSidebar } from "@/components/ChatSidebar";
 import { boardCollisionDetection } from "@/lib/collision";
-import { createId, initialData, moveCard, type BoardData } from "@/lib/kanban";
-import { fetchKanbanBoard, resetKanbanBoard, updateKanbanBoard } from "@/lib/api";
+import type { BoardData } from "@/lib/kanban";
+import { useBoard } from "@/lib/useBoard";
 import { MAX_CARDS } from "@/lib/limits";
 import { usePreferences } from "@/preferences/PreferencesProvider";
 
@@ -23,63 +23,17 @@ export interface KanbanBoardProps {
 }
 
 export const KanbanBoard = ({ user: _user, initialBoard }: KanbanBoardProps = {}) => {
-  const { locale, t } = usePreferences();
-  const [board, setBoard] = useState<BoardData>(() => initialBoard || initialData);
-  const [loading, setLoading] = useState(!initialBoard);
-  const [error, setError] = useState<string | null>(null);
+  const { t } = usePreferences();
+  const {
+    board, loading, error, setError, resetting,
+    refresh, resetBoard, moveCard, renameColumn, addCard, deleteCard, editCard,
+  } = useBoard(initialBoard);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const [isChatOpen, setIsChatOpen] = useState(false);
 
-  useEffect(() => {
-    if (initialBoard) {
-      return;
-    }
-    let isMounted = true;
-    fetchKanbanBoard()
-      .then((data) => {
-        if (isMounted) {
-          setBoard(data);
-          setLoading(false);
-        }
-      })
-      .catch((err) => {
-        if (isMounted) {
-          console.error("Failed to fetch board:", err);
-          setError(t("board.loadFailed"));
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      isMounted = false;
-    };
-    // Loads once per mount; a Locale change must not refetch.
-  }, [initialBoard]);
-
-  const persistBoard = (newBoard: BoardData) => {
-    updateKanbanBoard(newBoard).catch((err) => {
-      console.error("Failed to persist board:", err);
-      // A 422 names the limit that was broken (e.g. a title too long), so show it.
-      const reason = err instanceof Error && err.message ? ` ${err.message}` : "";
-      setError(`${t("board.saveFailed")}${reason}`);
-    });
-  };
-
-  const [resetting, setResetting] = useState(false);
-
-  const handleReset = async () => {
-    if (!window.confirm(t("board.resetConfirm"))) {
-      return;
-    }
-    setResetting(true);
-    try {
-      setBoard(await resetKanbanBoard(locale));
-      setError(null);
-    } catch (err) {
-      console.error("Failed to reset board:", err);
-      setError(t("board.resetFailed"));
-    } finally {
-      setResetting(false);
+  const handleReset = () => {
+    if (window.confirm(t("board.resetConfirm"))) {
+      void resetBoard();
     }
   };
 
@@ -108,89 +62,10 @@ export const KanbanBoard = ({ user: _user, initialBoard }: KanbanBoardProps = {}
       return;
     }
 
-    setBoard((prev) => {
-      const updated = {
-        ...prev,
-        columns: moveCard(prev.columns, active.id as string, over.id as string),
-      };
-      persistBoard(updated);
-      return updated;
-    });
-  };
-
-  const handleRenameColumn = (columnId: string, title: string) => {
-    setBoard((prev) => {
-      const updated = {
-        ...prev,
-        columns: prev.columns.map((column) =>
-          column.id === columnId ? { ...column, title } : column
-        ),
-      };
-      persistBoard(updated);
-      return updated;
-    });
+    moveCard(active.id as string, over.id as string);
   };
 
   const cardLimitReached = Object.keys(board.cards).length >= MAX_CARDS;
-
-  const handleAddCard = (columnId: string, title: string, details: string) => {
-    if (cardLimitReached) {
-      setError(t("board.cardLimit", { max: MAX_CARDS }));
-      return;
-    }
-    const id = createId("card");
-    setBoard((prev) => {
-      const updated = {
-        ...prev,
-        cards: {
-          ...prev.cards,
-          [id]: { id, title, details: details || t("board.noDetails") },
-        },
-        columns: prev.columns.map((column) =>
-          column.id === columnId
-            ? { ...column, cardIds: [...column.cardIds, id] }
-            : column
-        ),
-      };
-      persistBoard(updated);
-      return updated;
-    });
-  };
-
-  const handleDeleteCard = (columnId: string, cardId: string) => {
-    setBoard((prev) => {
-      const updated = {
-        ...prev,
-        cards: Object.fromEntries(
-          Object.entries(prev.cards).filter(([id]) => id !== cardId)
-        ),
-        columns: prev.columns.map((column) =>
-          column.id === columnId
-            ? {
-                ...column,
-                cardIds: column.cardIds.filter((id) => id !== cardId),
-              }
-            : column
-        ),
-      };
-      persistBoard(updated);
-      return updated;
-    });
-  };
-
-  const handleEditCard = (cardId: string, title: string, details: string) => {
-    setBoard((prev) => {
-      const updated = {
-        ...prev,
-        cards: {
-          ...prev.cards,
-          [cardId]: { id: cardId, title, details: details || t("board.noDetails") },
-        },
-      };
-      persistBoard(updated);
-      return updated;
-    });
-  };
 
   const activeCard = activeCardId ? cardsById[activeCardId] : null;
 
@@ -266,10 +141,10 @@ export const KanbanBoard = ({ user: _user, initialBoard }: KanbanBoardProps = {}
                 key={column.id}
                 column={column}
                 cards={column.cardIds.map((cardId) => board.cards[cardId])}
-                onRename={handleRenameColumn}
-                onAddCard={handleAddCard}
-                onDeleteCard={handleDeleteCard}
-                onEditCard={handleEditCard}
+                onRename={renameColumn}
+                onAddCard={addCard}
+                onDeleteCard={deleteCard}
+                onEditCard={editCard}
                 cardLimitReached={cardLimitReached}
               />
             ))}
@@ -287,7 +162,7 @@ export const KanbanBoard = ({ user: _user, initialBoard }: KanbanBoardProps = {}
       <ChatSidebar
         isOpen={isChatOpen}
         onClose={() => setIsChatOpen(false)}
-        onBoardUpdate={(newBoard) => setBoard(newBoard)}
+        onBoardUpdate={() => void refresh()}
       />
     </div>
   );

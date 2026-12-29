@@ -32,12 +32,12 @@ describe("Home Page Authentication Flow", () => {
           json: async () => ({ detail: "Invalid username or password" }),
         } as Response;
       }
-      if (urlStr.includes("/api/kanban")) {
+      if (urlStr.startsWith("/api/boards")) {
         const auth = new Headers(init?.headers).get("Authorization");
         if (auth !== "Bearer valid-token") {
           return { ok: false, status: 401, json: async () => ({}) } as Response;
         }
-        return { ok: true, status: 200, json: async () => initialData } as Response;
+        return { ok: true, status: 200, json: async () => (urlStr === "/api/boards" ? [{ id: 7 }] : { ...initialData, id: 7 }) } as Response;
       }
       return { ok: true, status: 200, json: async () => ({}) } as Response;
     });

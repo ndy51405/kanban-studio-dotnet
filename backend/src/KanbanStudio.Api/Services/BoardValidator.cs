@@ -5,7 +5,7 @@ namespace KanbanStudio.Api.Services;
 
 /// <summary>
 /// Checks that a board is consistent and within <see cref="BoardLimitsOptions"/> before it is saved, whether it
-/// comes from the board editor (PUT /api/kanban) or from the AI.
+/// comes from PUT /api/kanban or from the AI. BoardEditor uses the single checks for one card or column.
 /// </summary>
 public static class BoardValidator
 {
@@ -42,12 +42,12 @@ public static class BoardValidator
                 continue;
             }
 
-            CheckId(column.Id, "column", limits, errors);
+            AddIfAny(errors, CheckId(column.Id, "column", limits));
             if (!columnIds.Add(column.Id ?? string.Empty))
             {
                 errors.Add($"Column id '{column.Id}' is used more than once.");
             }
-            CheckText(column.Title, $"Column '{column.Id}' title", limits.ColumnTitleMaxChars, required: true, errors);
+            AddIfAny(errors, CheckText(column.Title, $"Column '{column.Id}' title", limits.ColumnTitleMaxChars, required: true));
 
             foreach (var cardId in column.CardIds ?? [])
             {
@@ -70,13 +70,13 @@ public static class BoardValidator
                 continue;
             }
 
-            CheckId(card.Id, "card", limits, errors);
+            AddIfAny(errors, CheckId(card.Id, "card", limits));
             if (card.Id != key)
             {
                 errors.Add($"Card '{key}' is stored under a different id ('{card.Id}').");
             }
-            CheckText(card.Title, $"Card '{key}' title", limits.CardTitleMaxChars, required: true, errors);
-            CheckText(card.Details, $"Card '{key}' details", limits.CardDetailsMaxChars, required: false, errors);
+            AddIfAny(errors, CheckText(card.Title, $"Card '{key}' title", limits.CardTitleMaxChars, required: true));
+            AddIfAny(errors, CheckText(card.Details, $"Card '{key}' details", limits.CardDetailsMaxChars, required: false));
 
             if (!placedCards.Contains(key))
             {
@@ -87,27 +87,31 @@ public static class BoardValidator
         return errors;
     }
 
-    private static void CheckId(string? id, string kind, BoardLimitsOptions limits, List<string> errors)
+    /// <summary>Returns what is wrong with an id, or null when it can be saved.</summary>
+    public static string? CheckId(string? id, string kind, BoardLimitsOptions limits)
     {
         if (string.IsNullOrWhiteSpace(id))
         {
-            errors.Add($"A {kind} has no id.");
+            return $"A {kind} has no id.";
         }
-        else if (id.Length > limits.IdMaxChars)
-        {
-            errors.Add($"A {kind} id is longer than {limits.IdMaxChars} characters.");
-        }
+        return id.Length > limits.IdMaxChars ? $"A {kind} id is longer than {limits.IdMaxChars} characters." : null;
     }
 
-    private static void CheckText(string? text, string what, int maxChars, bool required, List<string> errors)
+    /// <summary>Returns what is wrong with a text, or null when it can be saved.</summary>
+    public static string? CheckText(string? text, string what, int maxChars, bool required)
     {
         if (required && string.IsNullOrWhiteSpace(text))
         {
-            errors.Add($"{what} is empty.");
+            return $"{what} is empty.";
         }
-        else if (text != null && text.Length > maxChars)
+        return text != null && text.Length > maxChars ? $"{what} is longer than {maxChars} characters." : null;
+    }
+
+    private static void AddIfAny(List<string> errors, string? problem)
+    {
+        if (problem != null)
         {
-            errors.Add($"{what} is longer than {maxChars} characters.");
+            errors.Add(problem);
         }
     }
 }

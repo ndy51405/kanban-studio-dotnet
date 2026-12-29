@@ -2,15 +2,20 @@ export type Card = {
   id: string;
   title: string;
   details: string;
+  /** The row version to send in If-Match; missing until the server has saved the card. */
+  version?: number;
 };
 
 export type Column = {
   id: string;
   title: string;
   cardIds: string[];
+  version?: number;
 };
 
 export type BoardData = {
+  /** Missing on the built-in sample data, which is not a stored board. */
+  id?: number;
   columns: Column[];
   cards: Record<string, Card>;
 };
