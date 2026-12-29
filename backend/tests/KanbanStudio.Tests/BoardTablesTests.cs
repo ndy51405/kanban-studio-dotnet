@@ -235,6 +235,25 @@ public class BoardTablesTests
     }
 
     [Fact]
+    public async Task Undo_BringsBackTheTables_NotTheJson()
+    {
+        using var factory = new CustomWebApplicationFactory { MockChatService = new FakeChatService(Rearrange) };
+        var client = await factory.CreateAuthenticatedClientAsync();
+        await using var db = OpenDb(factory);
+        // As after going back from R3, which changes only the tables.
+        await db.Cards.IgnoreQueryFilters().Where(c => c.PublicId == "card-1")
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.Title, "From the table"));
+
+        (await client.PostAsJsonAsync("/api/chat", new AIChatRequest { Message = "Rearrange" })).EnsureSuccessStatusCode();
+        (await client.PostAsync("/api/kanban/undo-ai", null)).EnsureSuccessStatusCode();
+
+        var board = await GetBoardAsync(client);
+        Assert.Equal("From the table", board.Cards["card-1"].Title);
+        Assert.Equal(["card-1", "card-2"], board.Columns[0].CardIds);
+        await AssertTablesMatchJsonAsync(factory);
+    }
+
+    [Fact]
     public async Task Get_KeepsTheOrder_OfAFullColumn_AndEmptyColumns()
     {
         using var factory = new CustomWebApplicationFactory();

@@ -621,6 +621,7 @@ R2 的程式碼已經在本機完成並通過測試，還沒有部署到正式�
 - [x] M2 回填，SQL 見第 7 節。它會從新表組回 JSON 逐一比對，不相等就中止。Migration 會回滾，新 revision 啟動失敗，流量留在 R1。
 - [x] `GetAsync` 改讀新表；`GET /api/kanban` 的 JSON 格式不變，前端不必修改。
 - [x] 繼續寫 `board_json`，保留回滾到 R1 的能力。
+- [x] R2 的 AI 復原快照從新表產生，不讀 `board_json`。R3 不再更新 `board_json`，所以正式環境從 R3 回滾到 R2 之後，過期的 `board_json` 會讓使用者按下復原時遺失較新的修改。
 
 R2 實際改變的行為：
 
@@ -648,7 +649,7 @@ R1 的測試 `BoardFromBeforeTheTables_IsFilledInByItsNextWrite` 已經移除。
 
 - **`GetAsync` 用一句 SQL 讀取整張看板。** 如果欄位和卡片分成兩次查詢，其他請求可能在中間寫入，使用者就會看到缺少卡片的看板。測試會一邊寫入、一邊讀取，確認不會發生這種情況。
 - **M2 的 `Down` 不做任何事。** `Down` 是還原 migration 時執行的步驟。M2 沒有修改 `board_json`，R1 也會繼續更新新表，所以不需要清空新表。
-- **AI 復原的快照仍然取自 `board_json`。** R3 停止寫入 `board_json` 之前，必須改成從新表產生快照。
+- **R2 只寫入 `board_json`，不再讀取它的內容。** AI 復原的快照也是從新表產生，理由見上面的項目。
 
 ### R3：細粒度 API 與樂觀鎖
 
