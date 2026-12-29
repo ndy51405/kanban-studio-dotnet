@@ -14,7 +14,7 @@ internal static class TestPostgres
 {
     private static readonly Lazy<Task<PostgreSqlContainer>> Container = new(async () =>
     {
-        var container = new PostgreSqlBuilder("postgres:17-alpine").Build();
+        var container = new PostgreSqlBuilder("postgres:18").Build();
         await container.StartAsync();
         return container;
     });
@@ -78,5 +78,19 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 services.AddSingleton(MockChatService);
             }
         });
+    }
+
+    /// <summary>
+    /// Closes this database's pooled connections. Npgsql would keep them open for minutes after the test, and together
+    /// the finished tests would use up the shared container's connection limit.
+    /// </summary>
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing)
+        {
+            using var connection = new NpgsqlConnection(ConnectionString);
+            NpgsqlConnection.ClearPool(connection);
+        }
     }
 }

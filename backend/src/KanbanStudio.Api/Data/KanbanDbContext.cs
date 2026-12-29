@@ -1,6 +1,7 @@
 using KanbanStudio.Api.Data.Entities;
 using KanbanStudio.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 
 namespace KanbanStudio.Api.Data;
 
@@ -22,7 +23,18 @@ public class KanbanDbContext : DbContext
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Board> Boards => Set<Board>();
+    public DbSet<BoardColumn> BoardColumns => Set<BoardColumn>();
+    public DbSet<Card> Cards => Set<Card>();
+    public DbSet<ChatSession> ChatSessions => Set<ChatSession>();
+    public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
     public DbSet<AiUsage> AiUsage => Set<AiUsage>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        // The composite foreign keys repeat tenant_id only as a guard, so an index per foreign key would mostly
+        // duplicate existing ones. Each configuration declares the indexes it needs.
+        configurationBuilder.Conventions.Remove(typeof(ForeignKeyIndexConvention));
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -32,6 +44,10 @@ public class KanbanDbContext : DbContext
         // EF Core re-reads CurrentTenantId for every query, so one model serves all tenants.
         modelBuilder.Entity<User>().HasQueryFilter(u => u.TenantId == CurrentTenantId);
         modelBuilder.Entity<Board>().HasQueryFilter(b => b.TenantId == CurrentTenantId);
+        modelBuilder.Entity<BoardColumn>().HasQueryFilter(c => c.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Card>().HasQueryFilter(c => c.TenantId == CurrentTenantId);
+        modelBuilder.Entity<ChatSession>().HasQueryFilter(s => s.TenantId == CurrentTenantId);
+        modelBuilder.Entity<ChatMessage>().HasQueryFilter(m => m.TenantId == CurrentTenantId);
         modelBuilder.Entity<AiUsage>().HasQueryFilter(u => u.TenantId == CurrentTenantId);
     }
 
@@ -59,9 +75,9 @@ public class KanbanDbContext : DbContext
 
         foreach (var entry in ChangeTracker.Entries<ITenantOwned>())
         {
-            // Rows of a tenant created in this same save (registration) belong to that new tenant.
-            if (entry.State is EntityState.Added
-                && entry.References.Any(r => r.TargetEntry is { Entity: Tenant, State: EntityState.Added }))
+            // Rows of a tenant created in this same save (registration) belong to that new tenant, whose id is still
+            // temporary. This also covers rows that reach the tenant only through their board.
+            if (entry.State is EntityState.Added && entry.Property(e => e.TenantId).IsTemporary)
             {
                 continue;
             }
