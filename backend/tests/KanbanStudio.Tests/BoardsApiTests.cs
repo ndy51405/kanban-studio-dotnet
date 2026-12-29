@@ -236,11 +236,11 @@ public class BoardsApiTests
         using var factory = new CustomWebApplicationFactory();
         var tab = await OpenAsync(factory);
         var ids = Enumerable.Range(0, 195).Select(i => $"card-{i}").ToList();
-        (await tab.Client.PutAsJsonAsync("/api/kanban", new BoardData
+        await factory.ReplaceBoardAsync(tab.Client, new BoardData
         {
             Columns = [new() { Id = "a", Title = "A", CardIds = ids }],
             Cards = ids.ToDictionary(id => id, id => new Card { Id = id, Title = id }),
-        })).EnsureSuccessStatusCode();
+        });
 
         var responses = await Task.WhenAll(Enumerable.Range(0, 12).Select(i =>
             tab.SendAsync(HttpMethod.Post, "/cards", new { columnId = "a", title = $"New {i}" })));
@@ -357,8 +357,8 @@ public class BoardsApiTests
         var before = await tab.LoadAsync();
 
         var old = (await tab.Client.GetFromJsonAsync<BoardData>("/api/kanban"))!;
-        old.Cards["card-2"].Title = "From an old tab";
-        (await tab.Client.PutAsJsonAsync("/api/kanban", old)).EnsureSuccessStatusCode();
+        old.Cards["card-2"].Title = "From the AI";
+        await factory.ReplaceBoardAsync(tab.Client, old);
 
         var after = await tab.LoadAsync();
         Assert.Equal(["card-2"], after.Cards.Values.Where(c => c.Version != before.Cards[c.Id].Version).Select(c => c.Id));

@@ -1,4 +1,3 @@
-using System.Net;
 using System.Net.Http.Json;
 using KanbanStudio.Api.Data;
 using KanbanStudio.Api.Models;
@@ -32,8 +31,7 @@ public class TenancyTests
         Assert.NotNull(aliceBoard);
         aliceBoard.Cards.Clear();
         aliceBoard.Columns.ForEach(c => c.CardIds.Clear());
-        var put = await aliceClient.PutAsJsonAsync("/api/kanban", aliceBoard);
-        Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+        await factory.ReplaceBoardAsync(aliceClient, aliceBoard);
 
         // user's board still has the sample cards; alice's is empty
         var userBoard = await userClient.GetFromJsonAsync<BoardData>("/api/kanban");

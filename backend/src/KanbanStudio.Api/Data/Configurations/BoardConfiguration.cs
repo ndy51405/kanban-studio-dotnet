@@ -18,10 +18,10 @@ public class BoardConfiguration : IEntityTypeConfiguration<Board>
 
         // Lets child rows prove that they belong to the same tenant as their board.
         e.HasAlternateKey(b => new { b.Id, b.TenantId }).HasName("AK_boards_id_tenant_id");
-        e.HasIndex(b => b.TenantId).IsUnique();
+        e.HasIndex(b => b.TenantId);
         e.HasOne(b => b.Tenant)
-            .WithOne(t => t.Board)
-            .HasForeignKey<Board>(b => b.TenantId)
+            .WithMany(t => t.Boards)
+            .HasForeignKey(b => b.TenantId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

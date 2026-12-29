@@ -60,7 +60,8 @@ public class AuthTests
 
     [Theory]
     [InlineData("GET", "/api/kanban")]
-    [InlineData("PUT", "/api/kanban")]
+    [InlineData("GET", "/api/boards")]
+    [InlineData("POST", "/api/kanban/undo-ai")]
     [InlineData("POST", "/api/chat")]
     public async Task ProtectedEndpoints_WithoutToken_Return401(string method, string path)
     {

@@ -70,9 +70,6 @@ public class BoardTablesTests
     private static async Task<BoardData> GetBoardAsync(HttpClient client) =>
         (await client.GetFromJsonAsync<BoardData>("/api/kanban"))!;
 
-    private static async Task PutBoardAsync(HttpClient client, BoardData board) =>
-        (await client.PutAsJsonAsync("/api/kanban", board)).EnsureSuccessStatusCode();
-
     private static async Task<HttpClient> StartAsGuestAsync(CustomWebApplicationFactory factory)
     {
         var client = factory.CreateClient();
@@ -124,19 +121,19 @@ public class BoardTablesTests
     }
 
     [Fact]
-    public async Task Put_WritesTheTables()
+    public async Task WholeBoardWrite_WritesTheTables()
     {
         using var factory = new CustomWebApplicationFactory();
         var client = await factory.CreateAuthenticatedClientAsync();
 
         var rearranged = Rearrange(await GetBoardAsync(client));
-        await PutBoardAsync(client, rearranged);
+        await factory.ReplaceBoardAsync(client, rearranged);
         await AssertBoardIsAsync(client, rearranged);
 
         var empty = await GetBoardAsync(client);
         empty.Cards.Clear();
         empty.Columns.ForEach(c => c.CardIds.Clear());
-        await PutBoardAsync(client, empty);
+        await factory.ReplaceBoardAsync(client, empty);
         await AssertBoardIsAsync(client, empty);
     }
 
@@ -148,7 +145,7 @@ public class BoardTablesTests
         // Changed first, so that undo must bring back this board and not the one from sign-up.
         var original = await GetBoardAsync(client);
         original.Cards["card-1"].Title = "Changed before the AI";
-        await PutBoardAsync(client, original);
+        await factory.ReplaceBoardAsync(client, original);
 
         (await client.PostAsJsonAsync("/api/chat", new AIChatRequest { Message = "Rearrange" })).EnsureSuccessStatusCode();
         await AssertBoardIsAsync(client, Rearrange(JsonSerializer.Deserialize<BoardData>(JsonSerializer.Serialize(original))!));
@@ -159,7 +156,7 @@ public class BoardTablesTests
         Assert.Equal(Text(original), Text((await undo.Content.ReadFromJsonAsync<BoardData>())!));
         Assert.DoesNotContain("cardExtras", await undo.Content.ReadAsStringAsync());
 
-        await PutBoardAsync(client, Rearrange(await GetBoardAsync(client)));
+        await factory.ReplaceBoardAsync(client, Rearrange(await GetBoardAsync(client)));
         (await client.PostAsJsonAsync("/api/kanban/reset", new ResetBoardRequest { Locale = "zh-TW" })).EnsureSuccessStatusCode();
         await AssertBoardIsAsync(client, BoardSeed.Create("zh-TW"));
     }
@@ -247,7 +244,7 @@ public class BoardTablesTests
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.Priority, (short)2));
         var before = await db.Cards.IgnoreQueryFilters().AsNoTracking().ToDictionaryAsync(c => c.PublicId);
 
-        await PutBoardAsync(client, Rearrange(await GetBoardAsync(client)));
+        await factory.ReplaceBoardAsync(client, Rearrange(await GetBoardAsync(client)));
 
         var after = await db.Cards.IgnoreQueryFilters().AsNoTracking().ToDictionaryAsync(c => c.PublicId);
         Assert.Equal(before["card-4"].Id, after["card-4"].Id);
@@ -269,7 +266,7 @@ public class BoardTablesTests
             var board = await GetBoardAsync(client);
             board.Cards[$"card-x{i}"] = new ApiCard { Id = $"card-x{i}", Title = $"Card {i}", Details = "" };
             board.Columns[i % board.Columns.Count].CardIds.Insert(0, $"card-x{i}");
-            await PutBoardAsync(client, board);
+            await factory.ReplaceBoardAsync(client, board);
             return Text(board);
         }));
 
@@ -277,28 +274,36 @@ public class BoardTablesTests
     }
 
     [Fact]
-    public async Task ABoardMadeByThisRelease_CanStillBeLoadedByR2()
+    public async Task DropBoardJson_KeepsTheBoards_AndCanBeUndone()
     {
         using var factory = new CustomWebApplicationFactory();
-        _ = factory.CreateClient();
         await using var db = OpenDb(factory);
+        var migrator = db.GetService<IMigrator>();
+        var r3 = db.Database.GetMigrations().Single(m => m.EndsWith("_MakeBoardJsonNullable"));
+        await migrator.MigrateAsync(r3);
+        TenantProvisioning.AddTenantWithOwner(db, "user", PasswordHasher.Hash("password"), "zh-TW"); // works on R3's schema
+        await db.SaveChangesAsync();
+        Assert.Equal((1, true), await SchemaAsync());
 
-        // R2 fails on a board whose board_json is null. It does not read the content.
-        var json = await db.Database.SqlQueryRaw<string>("""SELECT board_json::text AS "Value" FROM boards""").SingleAsync();
+        await migrator.MigrateAsync();
 
-        Assert.Empty(JsonSerializer.Deserialize<BoardData>(json)!.Columns);
-    }
+        Assert.Equal((0, false), await SchemaAsync());
+        await AssertBoardIsAsync(await factory.CreateAuthenticatedClientAsync(), BoardSeed.Create("zh-TW"));
 
-    [Fact]
-    public async Task Get_ReadsTheTables_NotTheJson()
-    {
-        using var factory = new CustomWebApplicationFactory();
-        var client = await factory.CreateAuthenticatedClientAsync();
-        await using var db = OpenDb(factory);
-        await db.Cards.IgnoreQueryFilters().Where(c => c.PublicId == "card-1")
-            .ExecuteUpdateAsync(s => s.SetProperty(c => c.Title, "From the table"));
+        await migrator.MigrateAsync(r3);
 
-        Assert.Equal("From the table", (await GetBoardAsync(client)).Cards["card-1"].Title);
+        Assert.Equal((1, true), await SchemaAsync());
+        // R2 cannot load a board whose board_json is null.
+        Assert.Equal(0, await db.Database.SqlQueryRaw<int>("""SELECT count(*)::int AS "Value" FROM boards WHERE board_json IS NULL""").SingleAsync());
+
+        async Task<(int JsonColumns, bool OneBoardPerTenant)> SchemaAsync() => (
+            await db.Database.SqlQueryRaw<int>("""
+                SELECT count(*)::int AS "Value" FROM information_schema.columns
+                WHERE table_name = 'boards' AND column_name = 'board_json'
+                """).SingleAsync(),
+            await db.Database.SqlQueryRaw<bool>("""
+                SELECT indisunique AS "Value" FROM pg_index WHERE indexrelid = '"IX_boards_tenant_id"'::regclass
+                """).SingleAsync());
     }
 
     [Fact]
@@ -308,7 +313,7 @@ public class BoardTablesTests
         var client = await factory.CreateAuthenticatedClientAsync();
         // Past 62 cards the sort keys get longer; the ids are in the opposite order, so only the keys can sort them.
         var ids = Enumerable.Range(0, 200).Select(i => $"card-{999 - i}").ToList();
-        await PutBoardAsync(client, new BoardData
+        await factory.ReplaceBoardAsync(client, new BoardData
         {
             Columns = [new() { Id = "z", Title = "Empty" }, new() { Id = "a", Title = "Full", CardIds = ids }],
             Cards = ids.ToDictionary(id => id, id => new ApiCard { Id = id, Title = id, Details = $"About {id}" }),
@@ -338,7 +343,7 @@ public class BoardTablesTests
         {
             for (var i = 0; i < 30; i++)
             {
-                await PutBoardAsync(client, i % 2 == 0 ? changed : original);
+                await factory.ReplaceBoardAsync(client, i % 2 == 0 ? changed : original);
             }
         });
         do
@@ -347,6 +352,10 @@ public class BoardTablesTests
         } while (!writes.IsCompleted);
         await writes;
     }
+
+    /// <summary>Applies the backfill and stops there: a later migration drops the board_json it is compared with.</summary>
+    private static Task BackfillAsync(KanbanDbContext db, IMigrator migrator) =>
+        migrator.MigrateAsync(db.Database.GetMigrations().Single(m => m.EndsWith("_BackfillBoardTables")));
 
     /// <summary>Migrates to R1's schema and adds one board per document, each with its own tenant.</summary>
     private static async Task<IMigrator> StartFromR1Async(KanbanDbContext db, params string[] boards)
@@ -381,7 +390,7 @@ public class BoardTablesTests
                 SELECT tenant_id, id, 'stale', 'Stale', 'a0', now(), now() FROM boards;
             """);
 
-        await migrator.MigrateAsync();
+        await BackfillAsync(db, migrator);
 
         await AssertTablesMatchJsonAsync(factory, boards: 3);
         // The keys must be the ones the app makes, or its next write would touch every row.
@@ -399,7 +408,7 @@ public class BoardTablesTests
         await using var db = OpenDb(factory);
         var migrator = await StartFromR1Async(db, JsonSerializer.Serialize(BoardSeed.Create("en")), broken);
 
-        await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync());
+        await Assert.ThrowsAsync<PostgresException>(() => BackfillAsync(db, migrator));
 
         Assert.EndsWith("_AddBoardTables", (await db.Database.GetAppliedMigrationsAsync()).Last());
         Assert.Equal(0, await db.BoardColumns.IgnoreQueryFilters().CountAsync());
@@ -418,7 +427,7 @@ public class BoardTablesTests
         await writer.Database.ExecuteSqlRawAsync("""
             UPDATE boards SET board_json = '{{"columns":[{{"id":"late","title":"Late","cardIds":[]}}],"cards":{{}}}}'
             """);
-        var migration = migrator.MigrateAsync();
+        var migration = BackfillAsync(db, migrator);
         Assert.NotSame(migration, await Task.WhenAny(migration, Task.Delay(1000)));
         await transaction.CommitAsync();
         await migration;

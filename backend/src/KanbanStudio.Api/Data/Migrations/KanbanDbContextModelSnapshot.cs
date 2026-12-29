@@ -87,8 +87,7 @@ namespace KanbanStudio.Api.Data.Migrations
                     b.HasAlternateKey("Id", "TenantId")
                         .HasName("AK_boards_id_tenant_id");
 
-                    b.HasIndex("TenantId")
-                        .IsUnique();
+                    b.HasIndex("TenantId");
 
                     b.ToTable("boards", (string)null);
                 });
@@ -441,8 +440,8 @@ namespace KanbanStudio.Api.Data.Migrations
             modelBuilder.Entity("KanbanStudio.Api.Data.Entities.Board", b =>
                 {
                     b.HasOne("KanbanStudio.Api.Data.Entities.Tenant", "Tenant")
-                        .WithOne("Board")
-                        .HasForeignKey("KanbanStudio.Api.Data.Entities.Board", "TenantId")
+                        .WithMany("Boards")
+                        .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -555,7 +554,7 @@ namespace KanbanStudio.Api.Data.Migrations
 
             modelBuilder.Entity("KanbanStudio.Api.Data.Entities.Tenant", b =>
                 {
-                    b.Navigation("Board");
+                    b.Navigation("Boards");
 
                     b.Navigation("Users");
                 });

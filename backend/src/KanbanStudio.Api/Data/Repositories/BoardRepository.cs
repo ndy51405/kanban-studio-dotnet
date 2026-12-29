@@ -39,9 +39,6 @@ public class BoardRepository : IBoardRepository
         };
     }
 
-    public async Task<bool> UpdateAsync(BoardData boardData, CancellationToken ct = default) =>
-        await WriteAsync(_ => boardData, ct) != null;
-
     public async Task<bool> UpdateFromAiAsync(BoardData boardData, CancellationToken ct = default) =>
         await WriteAsync(board =>
         {

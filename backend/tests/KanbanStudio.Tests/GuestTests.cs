@@ -89,7 +89,7 @@ public class GuestTests
 
         var board = (await first.GetFromJsonAsync<BoardData>("/api/kanban"))!;
         board.Columns[0].Title = "Only mine";
-        (await first.PutAsJsonAsync("/api/kanban", board)).EnsureSuccessStatusCode();
+        await factory.ReplaceBoardAsync(first, board);
 
         var other = await second.GetFromJsonAsync<BoardData>("/api/kanban");
         Assert.Equal("Backlog", other!.Columns[0].Title);
@@ -116,7 +116,7 @@ public class GuestTests
         var (client, _) = await StartGuestAsync(factory);
         var board = (await client.GetFromJsonAsync<BoardData>("/api/kanban"))!;
         board.Columns[0].Title = "Kept";
-        (await client.PutAsJsonAsync("/api/kanban", board)).EnsureSuccessStatusCode();
+        await factory.ReplaceBoardAsync(client, board);
 
         var response = await UpgradeAsync(client, "keeper");
 
