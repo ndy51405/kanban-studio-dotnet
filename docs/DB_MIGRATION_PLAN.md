@@ -595,7 +595,7 @@ gcloud sql backups create --instance=kanban-pg --project=kanban-prod-517109
 
 ### R1：Expand
 
-R1 的程式碼已經在本機完成並通過測試，還沒有部署到正式環境。
+R1 已經在 2026-12-29 部署到正式環境。
 
 - [x] M1 建表，SQL 見第 7 節。
 - [x] 新增 `BoardColumn`、`Card`、`ChatSession`、`ChatMessage` 實體，都實作 `ITenantOwned` 並加上全域查詢過濾器。`Models/KanbanModels.cs` 已有同名的 `Card` DTO，實體放在 `Data/Entities`，用命名空間區分。
@@ -614,10 +614,42 @@ R1 的程式碼已經在本機完成並通過測試，還沒有部署到正式�
 
 ### R2：Backfill 並改讀新表
 
-- [ ] 合併前先用附錄 B 檢查正式資料，全部為 0 才繼續。
-- [ ] M2 回填，SQL 見第 7 節。它會從新表組回 JSON 逐一比對，不相等就中止。Migration 會回滾，新 revision 啟動失敗，流量留在 R1。
-- [ ] `GetAsync` 改讀新表；`GET /api/kanban` 的 JSON 格式不變，前端不必修改。
-- [ ] 繼續寫 `board_json`，保留回滾到 R1 的能力。
+R2 的程式碼已經在本機完成並通過測試，還沒有部署到正式環境。
+
+- [x] 合併前先用附錄 B 檢查正式資料，全部為 0 才繼續。維護者在 2026-12-29 以唯讀連線檢查 `kanban-pg`，6 張看板的各項問題筆數都是 0。
+- [ ] 合併前先手動備份一次，指令見本節開頭。
+- [x] M2 回填，SQL 見第 7 節。它會從新表組回 JSON 逐一比對，不相等就中止。Migration 會回滾，新 revision 啟動失敗，流量留在 R1。
+- [x] `GetAsync` 改讀新表；`GET /api/kanban` 的 JSON 格式不變，前端不必修改。
+- [x] 繼續寫 `board_json`，保留回滾到 R1 的能力。
+- [x] R2 的 AI 復原快照從新表產生，不讀 `board_json`。R3 不再更新 `board_json`，所以正式環境從 R3 回滾到 R2 之後，過期的 `board_json` 會讓使用者按下復原時遺失較新的修改。
+
+R2 實際改變的行為：
+
+- **App 讀取看板時改讀新表。** `BoardRepository.GetAsync` 從 `board_columns` 和 `cards` 依照 `position` 排序讀出資料，再組成原本的 `BoardData`。寫入邏輯沒有改變，`BoardWriter` 仍然同時寫入新表和 `board_json`。
+- **M2（`BackfillBoardTables`）在 R2 第一次啟動時執行一次回填。** 回填（backfill）是把舊格式的既有資料補進新表。M2 依序執行三個步驟：
+  1. M2 鎖住 `boards`。其他請求的寫入會等待回填結束，讀取不受影響。
+  2. M2 清空 `cards` 和 `board_columns`，再從 `board_json` 重建所有資料列。
+  3. M2 從新表組回 JSON，並和 `board_json` 比對。只要有一張看板不同，M2 就回滾全部變更。
+- **M2 清空新表不會遺失看板內容。** R1 寫進新表的內容在 `board_json` 都有一份，而且目前沒有功能會寫入 `priority`、`assignee_id`、`due_date` 或 `wip_limit`。重建後的 `created_at` 會等於看板的 `updated_at`，因為 `board_json` 沒有記錄每張卡片的建立時間。
+
+R2 的測試（`BoardTablesTests`）涵蓋這些情況：
+
+| 測試情況 | 測試防止的問題 |
+|---|---|
+| 測試只修改新表，再呼叫 API | App 仍然讀取 `board_json` |
+| 看板有 200 張卡片和一個空欄位 | 卡片排序錯亂，或空欄位消失 |
+| 測試一邊寫入、一邊讀取 | 使用者看到只寫入一半的看板 |
+| M2 回填三張看板，新表裡有過期資料 | 回填不完整，或排序鍵和 `OrderKey` 不一致 |
+| 看板有不在任何欄位的卡片，或欄位列出不存在的卡片 | M2 失敗後沒有完整回滾 |
+| M2 開始時，另一筆寫入還沒提交 | M2 漏掉最後一筆修改 |
+
+R1 的測試 `BoardFromBeforeTheTables_IsFilledInByItsNextWrite` 已經移除。它驗證新表是空的時候 App 仍然讀取 `board_json`，這個行為在 R2 不再成立。
+
+實作時補充的決定：
+
+- **`GetAsync` 用一句 SQL 讀取整張看板。** 如果欄位和卡片分成兩次查詢，其他請求可能在中間寫入，使用者就會看到缺少卡片的看板。測試會一邊寫入、一邊讀取，確認不會發生這種情況。
+- **M2 的 `Down` 不做任何事。** `Down` 是還原 migration 時執行的步驟。M2 沒有修改 `board_json`，R1 也會繼續更新新表，所以不需要清空新表。
+- **R2 只寫入 `board_json`，不再讀取它的內容。** AI 復原的快照也是從新表產生，理由見上面的項目。
 
 ### R3：細粒度 API 與樂觀鎖
 

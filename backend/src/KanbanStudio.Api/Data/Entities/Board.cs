@@ -11,7 +11,7 @@ public class Board : ITenantOwned
     public long TenantId { get; set; }
     public string Name { get; set; } = "Kanban Studio";
 
-    /// <summary>The whole board as one JSON document. Still what the app reads.</summary>
+    /// <summary>The whole board as one JSON document. No longer read.</summary>
     public string BoardJson { get; set; } = string.Empty;
 
     /// <summary>The board as it was before the last AI change, so the user can undo it; null when there is nothing to undo.</summary>
