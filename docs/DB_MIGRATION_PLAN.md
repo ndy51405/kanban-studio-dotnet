@@ -600,7 +600,7 @@ gcloud sql backups create --instance=kanban-pg --project=kanban-prod-517109
 - [ ] `BoardRepository` 新增同步方法，用 `public_id` 比對後 upsert，**不要全刪重建**，否則 R3 開始使用的 `priority` 等欄位會被清掉。順序是：更新 `boards` → upsert 欄位 → upsert 卡片 → 刪除多餘卡片 → 刪除多餘欄位，全部在同一個交易。
 - [ ] 所有寫入路徑都要同步：`UpdateAsync`、`UpdateFromAiAsync`、`UndoAiChangeAsync`、`ResetAsync`，以及 `TenantProvisioning.AddTenantWithOwner`。
 - [ ] 測試：每條寫入路徑之後，從新表組回的看板都等於 `board_json`；租戶隔離涵蓋四張新表。
-- [ ] 測試用的映像檔從 `postgres:17-alpine` 改成 `18`，和正式環境一致。
+- [x] 測試用的映像檔從 `postgres:17-alpine` 改成 `18`，和正式環境一致。
 
 ### R2：Backfill 並改讀新表
 

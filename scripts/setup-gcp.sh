@@ -301,12 +301,12 @@ stage "建立 Cloud SQL（PostgreSQL）"
 if gcloud sql instances describe "$SQL_INSTANCE" >/dev/null 2>&1; then
   say "✓ Cloud SQL 執行個體 $SQL_INSTANCE 已經存在"
 else
-  say "會建立最小規格的 PostgreSQL 17（db-f1-micro、10 GB SSD、每日備份、刪除保護）。"
+  say "會建立最小規格的 PostgreSQL 18（db-f1-micro、10 GB SSD、每日備份、刪除保護）。"
   warn "這是主要的固定成本：不管有沒有人用，每月約 US\$10～15。"
   confirm "確定建立？" || die "已取消。想好再重新執行即可。"
   say "建立中，通常要 10～15 分鐘，請不要關視窗…"
   gcloud sql instances create "$SQL_INSTANCE" \
-    --database-version=POSTGRES_17 --edition=ENTERPRISE --tier=db-f1-micro \
+    --database-version=POSTGRES_18 --edition=ENTERPRISE --tier=db-f1-micro \
     --region="$REGION" \
     --storage-type=SSD --storage-size=10GB --storage-auto-increase \
     --backup-start-time=18:00 --enable-point-in-time-recovery \
